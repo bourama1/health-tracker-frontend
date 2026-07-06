@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from 'react';
-import { Pressable } from 'react-native';
+
 import { Path } from 'react-native-svg';
 import differenceWith from 'ramda/src/differenceWith';
 
