@@ -19,8 +19,10 @@ import {
   ThemeProvider,
   CircularProgress,
   Paper,
+  useMediaQuery,
 } from '@mui/material';
 import axios from './api';
+import MenuIcon from '@mui/icons-material/Menu';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import StraightenIcon from '@mui/icons-material/Straighten';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
@@ -52,6 +54,8 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [activeWorkoutDay, setActiveWorkoutDay] = useState(null);
   const [activePhotoDate, setActivePhotoDate] = useState(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const isMobile = useMediaQuery('(max-width:899px)');
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -120,6 +124,11 @@ export default function App() {
       setActivePhotoDate(params.date);
     }
     setActiveTab(tab);
+    if (isMobile) setMobileOpen(false);
+  };
+
+  const handleDrawerToggle = () => {
+    setMobileOpen(!mobileOpen);
   };
 
   const renderContent = () => {
@@ -255,9 +264,19 @@ export default function App() {
         <CssBaseline />
         <AppBar
           position="fixed"
-          sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}
+          sx={{
+            zIndex: (theme) => theme.zIndex.drawer + 1,
+          }}
         >
           <Toolbar>
+            <IconButton
+              color="inherit"
+              edge="start"
+              onClick={handleDrawerToggle}
+              sx={{ mr: 2, display: { md: 'none' } }}
+            >
+              <MenuIcon />
+            </IconButton>
             <Typography
               variant="h6"
               noWrap
@@ -292,43 +311,85 @@ export default function App() {
             </Box>
           </Toolbar>
         </AppBar>
-        <Drawer
-          variant="permanent"
-          sx={{
-            width: drawerWidth,
-            flexShrink: 0,
-            [`& .MuiDrawer-paper`]: {
-              width: drawerWidth,
-              boxSizing: 'border-box',
-            },
-          }}
+        <Box
+          component="nav"
+          sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }}
         >
-          <Toolbar />
-          <Box sx={{ overflow: 'auto' }}>
-            <List>
-              {menuItems.map((item) => (
-                <ListItem key={item.text} disablePadding>
-                  <ListItemButton
-                    selected={activeTab === item.text}
-                    onClick={() => setActiveTab(item.text)}
-                  >
-                    <ListItemIcon>{item.icon}</ListItemIcon>
-                    <ListItemText primary={item.text} />
-                  </ListItemButton>
-                </ListItem>
-              ))}
-            </List>
-            <Divider />
-          </Box>
-        </Drawer>
+          {/* Mobile drawer */}
+          <Drawer
+            variant="temporary"
+            open={isMobile && mobileOpen}
+            onClose={handleDrawerToggle}
+            ModalProps={{ keepMounted: true }}
+            sx={{
+              display: { xs: 'block', md: 'none' },
+              [`& .MuiDrawer-paper`]: {
+                width: drawerWidth,
+                boxSizing: 'border-box',
+              },
+            }}
+          >
+            <Toolbar />
+            <Box sx={{ overflow: 'auto' }}>
+              <List>
+                {menuItems.map((item) => (
+                  <ListItem key={item.text} disablePadding>
+                    <ListItemButton
+                      selected={activeTab === item.text}
+                      onClick={() => {
+                        setActiveTab(item.text);
+                        setMobileOpen(false);
+                      }}
+                    >
+                      <ListItemIcon>{item.icon}</ListItemIcon>
+                      <ListItemText primary={item.text} />
+                    </ListItemButton>
+                  </ListItem>
+                ))}
+              </List>
+              <Divider />
+            </Box>
+          </Drawer>
+          {/* Desktop drawer */}
+          <Drawer
+            variant="permanent"
+            sx={{
+              display: { xs: 'none', md: 'block' },
+              [`& .MuiDrawer-paper`]: {
+                width: drawerWidth,
+                boxSizing: 'border-box',
+              },
+            }}
+            open
+          >
+            <Toolbar />
+            <Box sx={{ overflow: 'auto' }}>
+              <List>
+                {menuItems.map((item) => (
+                  <ListItem key={item.text} disablePadding>
+                    <ListItemButton
+                      selected={activeTab === item.text}
+                      onClick={() => setActiveTab(item.text)}
+                    >
+                      <ListItemIcon>{item.icon}</ListItemIcon>
+                      <ListItemText primary={item.text} />
+                    </ListItemButton>
+                  </ListItem>
+                ))}
+              </List>
+              <Divider />
+            </Box>
+          </Drawer>
+        </Box>
         <Box
           component="main"
           sx={{
             flexGrow: 1,
-            p: 3,
+            p: { xs: 1.5, sm: 2, md: 3 },
             overflow: 'auto',
             display: 'flex',
             flexDirection: 'column',
+            minWidth: 0,
           }}
         >
           <Toolbar />

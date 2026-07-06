@@ -811,19 +811,20 @@ export default function Dashboard({
                 display: 'grid',
                 gridTemplateColumns: 'repeat(7, 1fr)',
                 gridAutoRows: '1fr',
-                gap: 1,
+                gap: { xs: 0.3, sm: 1 },
                 textAlign: 'center',
                 flex: 1,
               }}
             >
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => (
                 <Typography
                   key={d}
                   variant="caption"
                   fontWeight="bold"
                   color="text.secondary"
+                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
                 >
-                  {d[0]}
+                  {d}
                 </Typography>
               ))}
               {calendarDays.map((d, idx) => {
@@ -839,9 +840,9 @@ export default function Dashboard({
                     elevation={isActive ? 4 : 0}
                     onClick={() => setActiveDateStr(d.dateStr)}
                     sx={{
-                      p: 0.5,
+                      p: { xs: 0.2, sm: 0.5 },
                       height: '100%',
-                      minHeight: 85,
+                      minHeight: { xs: 65, sm: 85 },
                       cursor: 'pointer',
                       border: '2px solid',
                       borderColor: isActive ? 'primary.main' : 'transparent',
@@ -865,8 +866,8 @@ export default function Dashboard({
                       sx={{
                         fontWeight: isToday ? 'bold' : 'normal',
                         color: isToday ? 'primary.main' : 'text.primary',
-                        fontSize: '0.9rem',
-                        mb: 0.5,
+                        fontSize: { xs: '0.75rem', sm: '0.9rem' },
+                        mb: 0.3,
                       }}
                     >
                       {d.day}
@@ -918,7 +919,7 @@ export default function Dashboard({
                                     ? 'warning.main'
                                     : 'error.main',
                               color: '#fff',
-                              fontSize: '0.65rem',
+                              fontSize: { xs: '0.55rem', sm: '0.65rem' },
                               fontWeight: 700,
                               lineHeight: 1,
                               letterSpacing: '0.02em',
@@ -943,7 +944,7 @@ export default function Dashboard({
                                     ? 'warning.main'
                                     : 'error.main',
                               color: '#fff',
-                              fontSize: '0.65rem',
+                              fontSize: { xs: '0.55rem', sm: '0.65rem' },
                               fontWeight: 700,
                               lineHeight: 1,
                               letterSpacing: '0.02em',
@@ -968,7 +969,7 @@ export default function Dashboard({
                                     ? 'warning.main'
                                     : 'error.main',
                               color: '#fff',
-                              fontSize: '0.65rem',
+                              fontSize: { xs: '0.55rem', sm: '0.65rem' },
                               fontWeight: 700,
                               lineHeight: 1,
                               letterSpacing: '0.02em',
@@ -986,39 +987,39 @@ export default function Dashboard({
                         display: 'flex',
                         flexWrap: 'wrap',
                         justifyContent: 'center',
-                        gap: 0.3,
+                        gap: 0.2,
                         mt: 'auto',
-                        mb: 0.5,
+                        mb: 0.3,
                       }}
                     >
                       {d.hasSleep && (
                         <BedtimeIcon
-                          sx={{ fontSize: 16, color: 'info.main' }}
+                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'info.main' }}
                         />
                       )}
                       {d.hasWorkout && (
                         <FitnessCenterIcon
-                          sx={{ fontSize: 16, color: 'error.main' }}
+                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'error.main' }}
                         />
                       )}
                       {d.hasMeasurements && (
                         <MonitorWeightIcon
-                          sx={{ fontSize: 16, color: 'success.main' }}
+                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'success.main' }}
                         />
                       )}
                       {d.hasPhotos && (
                         <PhotoCameraIcon
-                          sx={{ fontSize: 16, color: 'warning.main' }}
+                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'warning.main' }}
                         />
                       )}
                       {d.hasMentalHealth && (
                         <PsychologyIcon
-                          sx={{ fontSize: 16, color: 'secondary.main' }}
+                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'secondary.main' }}
                         />
                       )}
                       {d.hasNutrition && (
                         <RestaurantIcon
-                          sx={{ fontSize: 16, color: '#ff9800' }}
+                          sx={{ fontSize: { xs: 12, sm: 16 }, color: '#ff9800' }}
                         />
                       )}
                     </Box>
@@ -1029,40 +1030,36 @@ export default function Dashboard({
 
             <Box
               sx={{
-                mt: 3,
+                mt: { xs: 1.5, sm: 3 },
                 display: 'flex',
-                gap: 3,
+                gap: { xs: 1, sm: 3 },
                 flexWrap: 'wrap',
                 justifyContent: 'center',
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <BedtimeIcon sx={{ fontSize: 16, color: 'info.main' }} />
-                <Typography variant="caption">Sleep</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <BedtimeIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'info.main' }} />
+                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Sleep</Typography>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <FitnessCenterIcon sx={{ fontSize: 16, color: 'error.main' }} />
-                <Typography variant="caption">Workout</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <FitnessCenterIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'error.main' }} />
+                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Workout</Typography>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <MonitorWeightIcon
-                  sx={{ fontSize: 16, color: 'success.main' }}
-                />
-                <Typography variant="caption">Measures</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <MonitorWeightIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'success.main' }} />
+                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Measures</Typography>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <PhotoCameraIcon sx={{ fontSize: 16, color: 'warning.main' }} />
-                <Typography variant="caption">Photos</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <PhotoCameraIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'warning.main' }} />
+                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Photos</Typography>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <PsychologyIcon
-                  sx={{ fontSize: 16, color: 'secondary.main' }}
-                />
-                <Typography variant="caption">Mental</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <PsychologyIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'secondary.main' }} />
+                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Mental</Typography>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <RestaurantIcon sx={{ fontSize: 16, color: '#ff9800' }} />
-                <Typography variant="caption">Food</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <RestaurantIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: '#ff9800' }} />
+                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Food</Typography>
               </Box>
             </Box>
           </Paper>
