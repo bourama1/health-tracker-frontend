@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Box,
   Drawer,
@@ -20,6 +20,7 @@ import {
   CircularProgress,
   Paper,
   useMediaQuery,
+  Tooltip,
 } from '@mui/material';
 import axios from './api';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -44,6 +45,7 @@ import Nutrition from './components/Nutrition';
 import StatBuilder from './components/StatBuilder';
 
 const drawerWidth = 240;
+const railWidth = 64;
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
 export default function App() {
@@ -56,7 +58,13 @@ export default function App() {
   const [activePhotoDate, setActivePhotoDate] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(true);
+  const [hoverOpen, setHoverOpen] = useState(false);
   const isMobile = useMediaQuery('(max-width:899px)');
+
+  const effectiveWidth = useMemo(() => {
+    if (isMobile) return 0;
+    return drawerOpen ? drawerWidth : hoverOpen ? drawerWidth : railWidth;
+  }, [isMobile, drawerOpen, hoverOpen]);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -128,13 +136,14 @@ export default function App() {
     if (isMobile) setMobileOpen(false);
   };
 
-  const handleDrawerToggle = () => {
+  const handleDrawerToggle = useCallback(() => {
     if (isMobile) {
-      setMobileOpen(!mobileOpen);
+      setMobileOpen((o) => !o);
     } else {
-      setDrawerOpen(!drawerOpen);
+      setDrawerOpen((o) => !o);
+      setHoverOpen(false);
     }
-  };
+  }, [isMobile]);
 
   const renderContent = () => {
     switch (activeTab) {
@@ -351,14 +360,21 @@ export default function App() {
             <Divider />
           </Box>
         </Drawer>
-        {/* Desktop drawer spacer */}
-        {!isMobile && drawerOpen && (
+        {/* Desktop drawer */}
+        {!isMobile && (
           <Drawer
             variant="permanent"
+            onMouseEnter={() => setHoverOpen(true)}
+            onMouseLeave={() => setHoverOpen(false)}
             sx={{
+              transition: 'width 0.2s ease',
+              width: effectiveWidth,
+              flexShrink: 0,
               [`& .MuiDrawer-paper`]: {
-                width: drawerWidth,
+                width: effectiveWidth,
                 boxSizing: 'border-box',
+                transition: 'width 0.2s ease',
+                overflowX: 'hidden',
               },
             }}
             open
@@ -371,9 +387,12 @@ export default function App() {
                     <ListItemButton
                       selected={activeTab === item.text}
                       onClick={() => setActiveTab(item.text)}
+                      sx={{ justifyContent: effectiveWidth === railWidth ? 'center' : 'flex-start', px: effectiveWidth === railWidth ? 0 : 2 }}
                     >
-                      <ListItemIcon>{item.icon}</ListItemIcon>
-                      <ListItemText primary={item.text} />
+                      <ListItemIcon sx={{ minWidth: effectiveWidth === railWidth ? 0 : 56, justifyContent: 'center' }}>
+                        {item.icon}
+                      </ListItemIcon>
+                      {effectiveWidth > railWidth && <ListItemText primary={item.text} />}
                     </ListItemButton>
                   </ListItem>
                 ))}
@@ -391,6 +410,7 @@ export default function App() {
             display: 'flex',
             flexDirection: 'column',
             minWidth: 0,
+            transition: 'margin-left 0.2s ease',
           }}
         >
           <Toolbar />
