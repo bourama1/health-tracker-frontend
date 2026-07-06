@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Box, Typography, Card, Button, IconButton,
   LinearProgress, Chip, Dialog, DialogTitle, DialogContent,
@@ -22,20 +22,6 @@ const STAT_CONFIG = [
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const getWeekDates = () => {
-  const now = new Date();
-  const day = now.getDay();
-  const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-  const monday = new Date(now.setDate(diff));
-  return DAYS.map((_, i) => {
-    const d = new Date(monday);
-    d.setDate(d.getDate() + i);
-    return d.toISOString().split('T')[0];
-  });
-};
-
-const weekDates = getWeekDates();
-
 export default function StatBuilder() {
   const [profile, setProfile] = useState(null);
   const [stats, setStats] = useState([]);
@@ -44,6 +30,19 @@ export default function StatBuilder() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+
+  const getWeekDates = () => {
+    const now = new Date();
+    const day = now.getDay();
+    const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(now.setDate(diff));
+    return DAYS.map((_, i) => {
+      const d = new Date(monday);
+      d.setDate(d.getDate() + i);
+      return d.toISOString().split('T')[0];
+    });
+  };
+  const weekDates = useMemo(getWeekDates, []);
 
   const [skillDialog, setSkillDialog] = useState({ open: false, edit: null });
   const [skillForm, setSkillForm] = useState({ stat_name: 'strength', name: '', difficulty: 1 });
@@ -70,7 +69,7 @@ export default function StatBuilder() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [weekDates]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -96,8 +95,12 @@ export default function StatBuilder() {
 
   const handleToggle = async (skillId, date) => {
     try {
-      await axios.post('/api/stat-builder/log', { skill_id: skillId, date });
-      fetchData();
+      const res = await axios.post('/api/stat-builder/log', { skill_id: skillId, date });
+      setStats(res.data.stats);
+      setProfile(res.data.profile);
+      if (res.data.leveledUp) {
+        showSnackbar('Level Up!', 'success');
+      }
     } catch (err) {
       showSnackbar('Failed to toggle log', 'error');
     }
