@@ -31,6 +31,7 @@ import Brightness7Icon from '@mui/icons-material/Brightness7';
 import GoogleIcon from '@mui/icons-material/Google';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
+import CasinoIcon from '@mui/icons-material/Casino';
 import Measurements from './components/Measurements';
 import Photos from './components/Photos';
 import Sleep from './components/Sleep';
@@ -38,6 +39,7 @@ import Workouts from './components/Workouts';
 import Dashboard from './components/Dashboard';
 import MentalHealth from './components/MentalHealth';
 import Nutrition from './components/Nutrition';
+import StatBuilder from './components/StatBuilder';
 
 const drawerWidth = 240;
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
@@ -154,6 +156,8 @@ export default function App() {
         return <MentalHealth />;
       case 'Nutrition':
         return <Nutrition />;
+      case 'Stat Builder':
+        return <StatBuilder />;
       default:
         return <Typography variant="h4">Welcome</Typography>;
     }
@@ -167,6 +171,7 @@ export default function App() {
     { text: 'Sleep', icon: <BedtimeIcon /> },
     { text: 'Mental Health', icon: <PsychologyIcon /> },
     { text: 'Nutrition', icon: <RestaurantIcon /> },
+    { text: 'Stat Builder', icon: <CasinoIcon /> },
   ];
 
   if (isCheckingAuth) {

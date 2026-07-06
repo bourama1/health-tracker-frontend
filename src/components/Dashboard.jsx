@@ -33,6 +33,7 @@ import BedtimeIcon from '@mui/icons-material/Bedtime';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
+import CasinoIcon from '@mui/icons-material/Casino';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Body from '../vendor/body-highlighter';
@@ -282,8 +283,11 @@ export default function Dashboard({
     lastTrainedMuscles: {},
     mentalHealth: [],
     nutrition: [],
+    journal: [],
   });
   const [plans, setPlans] = useState([]);
+  const [sbSkills, setSbSkills] = useState([]);
+  const [sbLogs, setSbLogs] = useState([]);
   const [syncing, setSyncing] = useState(false);
   const [syncingUh, setSyncingUh] = useState(false);
   const [snackbar, setSnackbar] = useState({
@@ -306,6 +310,10 @@ export default function Dashboard({
     physicality: '',
     connectivity: '',
     notes: '',
+    prompt1: '',
+    prompt2: '',
+    prompt3: '',
+    prompt4: '',
   });
 
   useEffect(() => {
@@ -343,6 +351,9 @@ export default function Dashboard({
         lastTrainedRes,
         mentalHealthRes,
         nutritionRes,
+        journalRes,
+        sbDataRes,
+        sbLogsRes,
       ] = await Promise.all([
         axios.get('/api/sleep'),
         axios.get('/api/activity'),
@@ -353,8 +364,13 @@ export default function Dashboard({
         axios.get('/api/workouts/last-trained-muscles'),
         axios.get('/api/mental-health'),
         axios.get('/api/nutrition/summary'),
+        axios.get('/api/mental-health/journal'),
+        axios.get('/api/stat-builder/data'),
+        axios.get(`/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`),
       ]);
 
+      setSbSkills((sbDataRes.data.skills || []).sort((a, b) => a.difficulty - b.difficulty));
+      setSbLogs(sbLogsRes.data || []);
       setAllData({
         sleep: sleepRes.data,
         activity: activityRes.data,
@@ -364,6 +380,7 @@ export default function Dashboard({
         lastTrainedMuscles: lastTrainedRes.data,
         mentalHealth: mentalHealthRes.data,
         nutrition: nutritionRes.data,
+        journal: journalRes.data,
       });
       setPlans(planRes.data);
     } catch (error) {
@@ -372,7 +389,7 @@ export default function Dashboard({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeDateStr]);
 
   // Load saved MFP username
   const [mfpUsername, setMfpUsername] = useState('');
@@ -425,6 +442,7 @@ export default function Dashboard({
       (m) => m.date === activeDateStr
     );
     const nutrition = allData.nutrition.find((n) => n.date === activeDateStr);
+    const journal = allData.journal.find((j) => j.date === activeDateStr);
 
     const dateObj = new Date(activeDateStr + 'T00:00:00');
     const dayName = DAYS_OF_WEEK[dateObj.getDay()];
@@ -449,6 +467,7 @@ export default function Dashboard({
       scheduledWorkouts,
       mentalHealth,
       nutrition,
+      journal,
     };
   }, [allData, activeDateStr, plans]);
 
@@ -520,6 +539,10 @@ export default function Dashboard({
         physicality: activeData.mentalHealth.physicality ?? '',
         connectivity: activeData.mentalHealth.connectivity ?? '',
         notes: activeData.mentalHealth.notes ?? '',
+        prompt1: activeData.journal?.prompt1 ?? '',
+        prompt2: activeData.journal?.prompt2 ?? '',
+        prompt3: activeData.journal?.prompt3 ?? '',
+        prompt4: activeData.journal?.prompt4 ?? '',
       });
     } else {
       setMentalHealthForm({
@@ -529,6 +552,10 @@ export default function Dashboard({
         physicality: '',
         connectivity: '',
         notes: '',
+        prompt1: activeData.journal?.prompt1 ?? '',
+        prompt2: activeData.journal?.prompt2 ?? '',
+        prompt3: activeData.journal?.prompt3 ?? '',
+        prompt4: activeData.journal?.prompt4 ?? '',
       });
     }
     setOpenMentalHealth(true);
@@ -542,11 +569,11 @@ export default function Dashboard({
 
   const handleMentalHealthSave = async () => {
     try {
-      await axios.post('/api/mental-health', {
+      await axios.post('/api/mental-health/checkin', {
         ...mentalHealthForm,
         date: activeDateStr,
       });
-      showSnackbar('Mental health entry saved');
+      showSnackbar('Check-in saved');
       setOpenMentalHealth(false);
       fetchData();
     } catch (error) {
@@ -1715,6 +1742,74 @@ export default function Dashboard({
             </Card>
           </Box>
 
+          {/* Stat Builder Ticker Card */}
+          {sbSkills.length > 0 && (
+            <Box sx={{ mt: 2 }}>
+              <Card sx={{ ...cardStyle }}>
+                <CardContent>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <CasinoIcon sx={{ mr: 1, color: '#ffd700', fontSize: 20 }} />
+                      <Typography variant="h6" fontWeight="bold" sx={{ fontSize: '0.95rem' }}>Today's Skills</Typography>
+                    </Box>
+                    <Typography variant="caption" color="text.secondary">{sbSkills.length} active</Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    {['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'].map((statKey) => {
+                      const iconMap = { strength: '💪', dexterity: '⚡', constitution: '🛡️', intelligence: '🧠', wisdom: '👁️', charisma: '⭐' };
+                      const colorMap = { strength: '#e53935', dexterity: '#43a047', constitution: '#fb8c00', intelligence: '#1e88e5', wisdom: '#8e24aa', charisma: '#ec407a' };
+                      const statSkills = sbSkills.filter((sk) => sk.stat_name === statKey);
+                      return (
+                        <Box key={statKey} sx={{ flex: 1, minWidth: 0 }}>
+                          <Box sx={{ textAlign: 'center', borderTop: `2px solid ${colorMap[statKey]}`, py: 0.25, mb: 0.25 }}>
+                            <Typography variant="body2" sx={{ fontSize: '0.8rem', lineHeight: 1.2 }}>{iconMap[statKey]}</Typography>
+                          </Box>
+                          {statSkills.map((sk) => {
+                            const logged = sbLogs.some((l) => l.skill_id === sk.id && l.date === activeDateStr && l.completed === 1);
+                            return (
+                              <Box
+                                key={sk.id}
+                                onClick={async () => {
+                                  try {
+                                    await axios.post('/api/stat-builder/log', { skill_id: sk.id, date: activeDateStr });
+                                    const [logsRes] = await Promise.all([
+                                      axios.get(`/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`),
+                                    ]);
+                                    setSbLogs(logsRes.data || []);
+                                  } catch (e) {
+                                    showSnackbar('Failed to toggle skill', 'error');
+                                  }
+                                }}
+                                sx={{
+                                  display: 'flex', alignItems: 'center', gap: 0.35, py: 0.2, px: 0.35,
+                                  borderRadius: 0.5, cursor: 'pointer',
+                                  backgroundColor: logged ? `${colorMap[statKey]}18` : undefined,
+                                  '&:hover': { backgroundColor: logged ? `${colorMap[statKey]}30` : 'action.hover' },
+                                }}
+                              >
+                                <Box sx={{
+                                  width: 10, height: 10, borderRadius: '50%', flexShrink: 0,
+                                  backgroundColor: logged ? colorMap[statKey] : 'transparent',
+                                  border: `1.5px solid ${colorMap[statKey]}`,
+                                }} />
+                                <Typography variant="caption" sx={{
+                                  fontSize: '0.6rem', lineHeight: 1.2,
+                                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                                }}>
+                                  {sk.name}
+                                </Typography>
+                              </Box>
+                            );
+                          })}
+                        </Box>
+                      );
+                    })}
+                  </Box>
+                </CardContent>
+              </Card>
+            </Box>
+          )}
+
           {/* Nutrition Card - Full Width */}
           <Box sx={{ mt: 2 }}>
             <Card sx={{ ...cardStyle }}>
@@ -1958,7 +2053,7 @@ export default function Dashboard({
         open={openMentalHealth}
         onClose={() => setOpenMentalHealth(false)}
         fullWidth
-        maxWidth="xs"
+        maxWidth="sm"
       >
         <DialogTitle sx={{ pb: 1 }}>
           Mental Health Check-In
@@ -2052,7 +2147,31 @@ export default function Dashboard({
                 notes: e.target.value,
               }))
             }
+            sx={{ mb: 2 }}
           />
+          <Typography variant="subtitle2" gutterBottom>Journal</Typography>
+          {[
+            { key: 'prompt1', question: 'How are you feeling? Why do you think that is? If you don\'t know, make two guesses.' },
+            { key: 'prompt2', question: 'What are you thinking about? Write at least three sentences about a current problem, a new idea, or what you are currently grateful for.' },
+            { key: 'prompt3', question: 'What action steps can you take now? Where are you going next and what will you be doing before your next journal entry?' },
+          ].map((p) => (
+            <TextField
+              key={p.key}
+              fullWidth
+              label={p.question}
+              multiline
+              rows={2}
+              size="small"
+              value={mentalHealthForm[p.key]}
+              onChange={(e) =>
+                setMentalHealthForm((prev) => ({
+                  ...prev,
+                  [p.key]: e.target.value,
+                }))
+              }
+              sx={{ mb: 1.5 }}
+            />
+          ))}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpenMentalHealth(false)}>Cancel</Button>
