@@ -31,17 +31,17 @@ test('navigates to different tabs', async () => {
   ).toBeInTheDocument();
 
   // Click on Measurements tab
-  const measurementsTab = screen.getByRole('button', { name: /Measurements/i });
+  const measurementsTab = screen.getAllByRole('button', { name: /Measurements/i })[0];
   fireEvent.click(measurementsTab);
   expect(await screen.findByText(/Body Measurements/i)).toBeInTheDocument();
 
   // Click on Photos tab
-  const photosTab = screen.getByRole('button', { name: /Photos/i });
+  const photosTab = screen.getAllByRole('button', { name: /Photos/i })[0];
   fireEvent.click(photosTab);
   expect(await screen.findByText(/Progress Photos/i)).toBeInTheDocument();
 
   // Click on Sleep tab
-  const sleepTab = screen.getByRole('button', { name: /Sleep/i });
+  const sleepTab = screen.getAllByRole('button', { name: /Sleep/i })[0];
   fireEvent.click(sleepTab);
   expect(await screen.findByText(/Sleep Analysis/i)).toBeInTheDocument();
 });

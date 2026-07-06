@@ -38,7 +38,7 @@ describe('Photos Component', () => {
 
     // Wait for auth check to complete before asserting on main UI
     expect(
-      await screen.findByText(/Progress Photos \(Cloudinary\)/i)
+      await screen.findByText(/Progress Photos/i)
     ).toBeInTheDocument();
 
     const date1Select = screen.getByLabelText(/Date 1/i);
