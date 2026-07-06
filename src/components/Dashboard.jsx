@@ -752,16 +752,16 @@ export default function Dashboard({
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        overflow: 'hidden',
+        overflow: { xs: 'auto', lg: 'hidden' },
         minHeight: 0,
       }}
     >
       <Grid
         container
-        spacing={3}
+        spacing={{ xs: 1.5, sm: 3 }}
         sx={{
-          flex: 1,
-          overflow: 'hidden',
+          flex: { xs: 'none', lg: 1 },
+          overflow: { xs: 'visible', lg: 'hidden' },
           alignItems: 'stretch',
           minHeight: 0,
         }}
@@ -816,15 +816,23 @@ export default function Dashboard({
                 flex: 1,
               }}
             >
-              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => (
+              {[
+                { label: 'Su', short: 'S', key: 'sun' },
+                { label: 'Mo', short: 'M', key: 'mon' },
+                { label: 'Tu', short: 'T', key: 'tue' },
+                { label: 'We', short: 'W', key: 'wed' },
+                { label: 'Th', short: 'T', key: 'thu' },
+                { label: 'Fr', short: 'F', key: 'fri' },
+                { label: 'Sa', short: 'S', key: 'sat' },
+              ].map((d) => (
                 <Typography
-                  key={d}
+                  key={d.key}
                   variant="caption"
                   fontWeight="bold"
                   color="text.secondary"
                   sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
                 >
-                  {d}
+                  {d.short}
                 </Typography>
               ))}
               {calendarDays.map((d, idx) => {

@@ -1,4 +1,5 @@
 import React, { memo, useCallback } from 'react';
+import { Pressable } from 'react-native';
 import { Path } from 'react-native-svg';
 import differenceWith from 'ramda/src/differenceWith';
 
@@ -72,7 +73,7 @@ const Body = ({
               return (
                 <Path
                   key={path}
-                  onPress={() => onBodyPartPress?.(bodyPart)}
+                  onClick={() => onBodyPartPress?.(bodyPart)}
                   id={bodyPart.slug}
                   fill={getColorToFill(bodyPart)}
                   d={path}

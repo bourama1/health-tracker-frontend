@@ -697,7 +697,7 @@ export default function Sleep() {
                 </Select>
               </FormControl>
             </Box>
-            <Box sx={{ flex: 1, minHeight: 0 }}>
+            <Box sx={{ flex: 1, minHeight: 200, position: 'relative' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -841,7 +841,7 @@ export default function Sleep() {
                   >
                     {latestDisplay}
                   </Typography>
-                  <Box sx={{ width: '100%', height: 50 }}>
+                  <Box sx={{ width: '100%', height: 50, position: 'relative' }}>
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={sparkData}>
                         <YAxis domain={domain} hide />

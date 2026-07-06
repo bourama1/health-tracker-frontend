@@ -55,6 +55,7 @@ export default function App() {
   const [activeWorkoutDay, setActiveWorkoutDay] = useState(null);
   const [activePhotoDate, setActivePhotoDate] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(true);
   const isMobile = useMediaQuery('(max-width:899px)');
 
   useEffect(() => {
@@ -128,7 +129,11 @@ export default function App() {
   };
 
   const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen);
+    if (isMobile) {
+      setMobileOpen(!mobileOpen);
+    } else {
+      setDrawerOpen(!drawerOpen);
+    }
   };
 
   const renderContent = () => {
@@ -273,7 +278,7 @@ export default function App() {
               color="inherit"
               edge="start"
               onClick={handleDrawerToggle}
-              sx={{ mr: 2, display: { md: 'none' } }}
+              sx={{ mr: 2 }}
             >
               <MenuIcon />
             </IconButton>
@@ -311,50 +316,46 @@ export default function App() {
             </Box>
           </Toolbar>
         </AppBar>
-        <Box
-          component="nav"
-          sx={{ width: { md: drawerWidth }, flexShrink: { md: 0 } }}
+        {/* Mobile drawer */}
+        <Drawer
+          variant="temporary"
+          open={isMobile && mobileOpen}
+          onClose={handleDrawerToggle}
+          ModalProps={{ keepMounted: true }}
+          sx={{
+            display: { xs: 'block', md: 'none' },
+            [`& .MuiDrawer-paper`]: {
+              width: drawerWidth,
+              boxSizing: 'border-box',
+            },
+          }}
         >
-          {/* Mobile drawer */}
-          <Drawer
-            variant="temporary"
-            open={isMobile && mobileOpen}
-            onClose={handleDrawerToggle}
-            ModalProps={{ keepMounted: true }}
-            sx={{
-              display: { xs: 'block', md: 'none' },
-              [`& .MuiDrawer-paper`]: {
-                width: drawerWidth,
-                boxSizing: 'border-box',
-              },
-            }}
-          >
-            <Toolbar />
-            <Box sx={{ overflow: 'auto' }}>
-              <List>
-                {menuItems.map((item) => (
-                  <ListItem key={item.text} disablePadding>
-                    <ListItemButton
-                      selected={activeTab === item.text}
-                      onClick={() => {
-                        setActiveTab(item.text);
-                        setMobileOpen(false);
-                      }}
-                    >
-                      <ListItemIcon>{item.icon}</ListItemIcon>
-                      <ListItemText primary={item.text} />
-                    </ListItemButton>
-                  </ListItem>
-                ))}
-              </List>
-              <Divider />
-            </Box>
-          </Drawer>
-          {/* Desktop drawer */}
+          <Toolbar />
+          <Box sx={{ overflow: 'auto' }}>
+            <List>
+              {menuItems.map((item) => (
+                <ListItem key={item.text} disablePadding>
+                  <ListItemButton
+                    selected={activeTab === item.text}
+                    onClick={() => {
+                      setActiveTab(item.text);
+                      setMobileOpen(false);
+                    }}
+                  >
+                    <ListItemIcon>{item.icon}</ListItemIcon>
+                    <ListItemText primary={item.text} />
+                  </ListItemButton>
+                </ListItem>
+              ))}
+            </List>
+            <Divider />
+          </Box>
+        </Drawer>
+        {/* Desktop drawer spacer */}
+        {!isMobile && drawerOpen && (
           <Drawer
             variant="permanent"
             sx={{
-              display: { xs: 'none', md: 'block' },
               [`& .MuiDrawer-paper`]: {
                 width: drawerWidth,
                 boxSizing: 'border-box',
@@ -380,7 +381,7 @@ export default function App() {
               <Divider />
             </Box>
           </Drawer>
-        </Box>
+        )}
         <Box
           component="main"
           sx={{

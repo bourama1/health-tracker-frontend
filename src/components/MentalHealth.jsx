@@ -391,7 +391,7 @@ export default function MentalHealth() {
                 </Select>
               </FormControl>
             </Box>
-            <Box sx={{ height: 200 }}>
+            <Box sx={{ height: 200, position: 'relative' }}>
               {chartData.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData}>
