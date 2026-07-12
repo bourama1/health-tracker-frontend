@@ -34,6 +34,7 @@ import GoogleIcon from '@mui/icons-material/Google';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import CasinoIcon from '@mui/icons-material/Casino';
+import AssignmentIcon from '@mui/icons-material/Assignment';
 import Measurements from './components/Measurements';
 import Photos from './components/Photos';
 import Sleep from './components/Sleep';
@@ -42,6 +43,7 @@ import Dashboard from './components/Dashboard';
 import MentalHealth from './components/MentalHealth';
 import Nutrition from './components/Nutrition';
 import StatBuilder from './components/StatBuilder';
+import TodoList from './components/TodoList';
 
 const drawerWidth = 240;
 const railWidth = 64;
@@ -180,6 +182,8 @@ export default function App() {
         return <Nutrition />;
       case 'Stat Builder':
         return <StatBuilder />;
+      case 'ToDo':
+        return <TodoList />;
       default:
         return <Typography variant="h4">Welcome</Typography>;
     }
@@ -194,6 +198,7 @@ export default function App() {
     { text: 'Mental Health', icon: <PsychologyIcon /> },
     { text: 'Nutrition', icon: <RestaurantIcon /> },
     { text: 'Stat Builder', icon: <CasinoIcon /> },
+    { text: 'ToDo', icon: <AssignmentIcon /> },
   ];
 
   if (isCheckingAuth) {
