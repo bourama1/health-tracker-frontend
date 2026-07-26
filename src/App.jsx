@@ -391,12 +391,25 @@ export default function App() {
                     <ListItemButton
                       selected={activeTab === item.text}
                       onClick={() => setActiveTab(item.text)}
-                      sx={{ justifyContent: effectiveWidth === railWidth ? 'center' : 'flex-start', px: effectiveWidth === railWidth ? 0 : 2 }}
+                      sx={{
+                        justifyContent:
+                          effectiveWidth === railWidth
+                            ? 'center'
+                            : 'flex-start',
+                        px: effectiveWidth === railWidth ? 0 : 2,
+                      }}
                     >
-                      <ListItemIcon sx={{ minWidth: effectiveWidth === railWidth ? 0 : 56, justifyContent: 'center' }}>
+                      <ListItemIcon
+                        sx={{
+                          minWidth: effectiveWidth === railWidth ? 0 : 56,
+                          justifyContent: 'center',
+                        }}
+                      >
                         {item.icon}
                       </ListItemIcon>
-                      {effectiveWidth > railWidth && <ListItemText primary={item.text} />}
+                      {effectiveWidth > railWidth && (
+                        <ListItemText primary={item.text} />
+                      )}
                     </ListItemButton>
                   </ListItem>
                 ))}

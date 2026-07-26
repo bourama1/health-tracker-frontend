@@ -370,11 +370,17 @@ export default function Dashboard({
         axios.get('/api/nutrition/summary'),
         axios.get('/api/mental-health/journal'),
         axios.get('/api/stat-builder/data'),
-        axios.get(`/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`),
+        axios.get(
+          `/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`
+        ),
         axios.get('/api/todo/tasks?status=all'),
       ]);
 
-      setSbSkills((sbDataRes.data.skills || []).sort((a, b) => a.difficulty - b.difficulty));
+      setSbSkills(
+        (sbDataRes.data.skills || []).sort(
+          (a, b) => a.difficulty - b.difficulty
+        )
+      );
       setSbLogs(sbLogsRes.data || []);
       setAllData({
         sleep: sleepRes.data,
@@ -722,7 +728,9 @@ export default function Dashboard({
       const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
       const sleepRec = allData.sleep.find((s) => s.date === dateStr);
       const actRec = allData.activity.find((a) => a.date === dateStr);
-      const dueTasks = (allData.todos || []).filter((t) => t.due_date === dateStr);
+      const dueTasks = (allData.todos || []).filter(
+        (t) => t.due_date === dateStr
+      );
       days.push({
         day: i,
         dateStr,
@@ -1032,32 +1040,50 @@ export default function Dashboard({
                     >
                       {d.hasSleep && (
                         <BedtimeIcon
-                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'info.main' }}
+                          sx={{
+                            fontSize: { xs: 12, sm: 16 },
+                            color: 'info.main',
+                          }}
                         />
                       )}
                       {d.hasWorkout && (
                         <FitnessCenterIcon
-                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'error.main' }}
+                          sx={{
+                            fontSize: { xs: 12, sm: 16 },
+                            color: 'error.main',
+                          }}
                         />
                       )}
                       {d.hasMeasurements && (
                         <MonitorWeightIcon
-                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'success.main' }}
+                          sx={{
+                            fontSize: { xs: 12, sm: 16 },
+                            color: 'success.main',
+                          }}
                         />
                       )}
                       {d.hasPhotos && (
                         <PhotoCameraIcon
-                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'warning.main' }}
+                          sx={{
+                            fontSize: { xs: 12, sm: 16 },
+                            color: 'warning.main',
+                          }}
                         />
                       )}
                       {d.hasMentalHealth && (
                         <PsychologyIcon
-                          sx={{ fontSize: { xs: 12, sm: 16 }, color: 'secondary.main' }}
+                          sx={{
+                            fontSize: { xs: 12, sm: 16 },
+                            color: 'secondary.main',
+                          }}
                         />
                       )}
                       {d.hasNutrition && (
                         <RestaurantIcon
-                          sx={{ fontSize: { xs: 12, sm: 16 }, color: '#ff9800' }}
+                          sx={{
+                            fontSize: { xs: 12, sm: 16 },
+                            color: '#ff9800',
+                          }}
                         />
                       )}
                       {d.hasTodo && (
@@ -1077,7 +1103,10 @@ export default function Dashboard({
                           <AssignmentIcon
                             sx={{
                               fontSize: { xs: 12, sm: 16 },
-                              color: d.openTodoCount > 0 ? '#42a5f5' : 'text.disabled',
+                              color:
+                                d.openTodoCount > 0
+                                  ? '#42a5f5'
+                                  : 'text.disabled',
                             }}
                           />
                         </Badge>
@@ -1098,32 +1127,81 @@ export default function Dashboard({
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <BedtimeIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'info.main' }} />
-                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Sleep</Typography>
+                <BedtimeIcon
+                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'info.main' }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
+                >
+                  Sleep
+                </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <FitnessCenterIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'error.main' }} />
-                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Workout</Typography>
+                <FitnessCenterIcon
+                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'error.main' }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
+                >
+                  Workout
+                </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <MonitorWeightIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'success.main' }} />
-                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Measures</Typography>
+                <MonitorWeightIcon
+                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'success.main' }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
+                >
+                  Measures
+                </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <PhotoCameraIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'warning.main' }} />
-                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Photos</Typography>
+                <PhotoCameraIcon
+                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'warning.main' }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
+                >
+                  Photos
+                </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <PsychologyIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: 'secondary.main' }} />
-                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Mental</Typography>
+                <PsychologyIcon
+                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'secondary.main' }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
+                >
+                  Mental
+                </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <RestaurantIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: '#ff9800' }} />
-                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Food</Typography>
+                <RestaurantIcon
+                  sx={{ fontSize: { xs: 12, sm: 16 }, color: '#ff9800' }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
+                >
+                  Food
+                </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <AssignmentIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: '#42a5f5' }} />
-                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Tasks</Typography>
+                <AssignmentIcon
+                  sx={{ fontSize: { xs: 12, sm: 16 }, color: '#42a5f5' }}
+                />
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
+                >
+                  Tasks
+                </Typography>
               </Box>
             </Box>
 
@@ -1152,11 +1230,17 @@ export default function Dashboard({
                 </Button>
               </Box>
               {activeData.dueTasks.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ py: 0.5 }}
+                >
                   No tasks due this day.
                 </Typography>
               ) : (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                <Box
+                  sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
+                >
                   {activeData.dueTasks.map((task) => (
                     <Box
                       key={task.id}
@@ -1176,7 +1260,10 @@ export default function Dashboard({
                       }}
                     >
                       {task.completed ? (
-                        <CheckCircleIcon color="success" sx={{ fontSize: 18, mt: 0.3 }} />
+                        <CheckCircleIcon
+                          color="success"
+                          sx={{ fontSize: 18, mt: 0.3 }}
+                        />
                       ) : (
                         <AssignmentIcon
                           sx={{
@@ -1192,19 +1279,32 @@ export default function Dashboard({
                         />
                       )}
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 0.75,
+                          }}
+                        >
                           <Typography
                             variant="body2"
                             sx={{
                               flex: 1,
-                              textDecoration: task.completed ? 'line-through' : 'none',
+                              textDecoration: task.completed
+                                ? 'line-through'
+                                : 'none',
                             }}
                             noWrap
                           >
                             {task.title}
                           </Typography>
                           {!task.completed && task.priority === 3 && (
-                            <Chip label="High" size="small" color="error" sx={{ height: 18, fontSize: '0.65rem' }} />
+                            <Chip
+                              label="High"
+                              size="small"
+                              color="error"
+                              sx={{ height: 18, fontSize: '0.65rem' }}
+                            />
                           )}
                         </Box>
                         {task.description && (
@@ -1216,7 +1316,9 @@ export default function Dashboard({
                               WebkitLineClamp: 2,
                               WebkitBoxOrient: 'vertical',
                               overflow: 'hidden',
-                              textDecoration: task.completed ? 'line-through' : 'none',
+                              textDecoration: task.completed
+                                ? 'line-through'
+                                : 'none',
                             }}
                           >
                             {task.description}
@@ -1910,55 +2012,144 @@ export default function Dashboard({
             <Box sx={{ mt: 2 }}>
               <Card sx={{ ...cardStyle }}>
                 <CardContent>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      mb: 1.5,
+                    }}
+                  >
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <CasinoIcon sx={{ mr: 1, color: '#ffd700', fontSize: 20 }} />
-                      <Typography variant="h6" fontWeight="bold" sx={{ fontSize: '0.95rem' }}>Today's Skills</Typography>
+                      <CasinoIcon
+                        sx={{ mr: 1, color: '#ffd700', fontSize: 20 }}
+                      />
+                      <Typography
+                        variant="h6"
+                        fontWeight="bold"
+                        sx={{ fontSize: '0.95rem' }}
+                      >
+                        Today's Skills
+                      </Typography>
                     </Box>
-                    <Typography variant="caption" color="text.secondary">{sbSkills.length} active</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {sbSkills.length} active
+                    </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', gap: 0.5 }}>
-                    {['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'].map((statKey) => {
-                      const iconMap = { strength: '💪', dexterity: '⚡', constitution: '🛡️', intelligence: '🧠', wisdom: '👁️', charisma: '⭐' };
-                      const colorMap = { strength: '#e53935', dexterity: '#43a047', constitution: '#fb8c00', intelligence: '#1e88e5', wisdom: '#8e24aa', charisma: '#ec407a' };
-                      const statSkills = sbSkills.filter((sk) => sk.stat_name === statKey);
+                    {[
+                      'strength',
+                      'dexterity',
+                      'constitution',
+                      'intelligence',
+                      'wisdom',
+                      'charisma',
+                    ].map((statKey) => {
+                      const iconMap = {
+                        strength: '💪',
+                        dexterity: '⚡',
+                        constitution: '🛡️',
+                        intelligence: '🧠',
+                        wisdom: '👁️',
+                        charisma: '⭐',
+                      };
+                      const colorMap = {
+                        strength: '#e53935',
+                        dexterity: '#43a047',
+                        constitution: '#fb8c00',
+                        intelligence: '#1e88e5',
+                        wisdom: '#8e24aa',
+                        charisma: '#ec407a',
+                      };
+                      const statSkills = sbSkills.filter(
+                        (sk) => sk.stat_name === statKey
+                      );
                       return (
                         <Box key={statKey} sx={{ flex: 1, minWidth: 0 }}>
-                          <Box sx={{ textAlign: 'center', borderTop: `2px solid ${colorMap[statKey]}`, py: 0.25, mb: 0.25 }}>
-                            <Typography variant="body2" sx={{ fontSize: '0.8rem', lineHeight: 1.2 }}>{iconMap[statKey]}</Typography>
+                          <Box
+                            sx={{
+                              textAlign: 'center',
+                              borderTop: `2px solid ${colorMap[statKey]}`,
+                              py: 0.25,
+                              mb: 0.25,
+                            }}
+                          >
+                            <Typography
+                              variant="body2"
+                              sx={{ fontSize: '0.8rem', lineHeight: 1.2 }}
+                            >
+                              {iconMap[statKey]}
+                            </Typography>
                           </Box>
                           {statSkills.map((sk) => {
-                            const logged = sbLogs.some((l) => l.skill_id === sk.id && l.date === activeDateStr && l.completed === 1);
+                            const logged = sbLogs.some(
+                              (l) =>
+                                l.skill_id === sk.id &&
+                                l.date === activeDateStr &&
+                                l.completed === 1
+                            );
                             return (
                               <Box
                                 key={sk.id}
                                 onClick={async () => {
                                   try {
-                                    await axios.post('/api/stat-builder/log', { skill_id: sk.id, date: activeDateStr });
+                                    await axios.post('/api/stat-builder/log', {
+                                      skill_id: sk.id,
+                                      date: activeDateStr,
+                                    });
                                     const [logsRes] = await Promise.all([
-                                      axios.get(`/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`),
+                                      axios.get(
+                                        `/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`
+                                      ),
                                     ]);
                                     setSbLogs(logsRes.data || []);
                                   } catch (e) {
-                                    showSnackbar('Failed to toggle skill', 'error');
+                                    showSnackbar(
+                                      'Failed to toggle skill',
+                                      'error'
+                                    );
                                   }
                                 }}
                                 sx={{
-                                  display: 'flex', alignItems: 'center', gap: 0.35, py: 0.2, px: 0.35,
-                                  borderRadius: 0.5, cursor: 'pointer',
-                                  backgroundColor: logged ? `${colorMap[statKey]}18` : undefined,
-                                  '&:hover': { backgroundColor: logged ? `${colorMap[statKey]}30` : 'action.hover' },
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 0.35,
+                                  py: 0.2,
+                                  px: 0.35,
+                                  borderRadius: 0.5,
+                                  cursor: 'pointer',
+                                  backgroundColor: logged
+                                    ? `${colorMap[statKey]}18`
+                                    : undefined,
+                                  '&:hover': {
+                                    backgroundColor: logged
+                                      ? `${colorMap[statKey]}30`
+                                      : 'action.hover',
+                                  },
                                 }}
                               >
-                                <Box sx={{
-                                  width: 10, height: 10, borderRadius: '50%', flexShrink: 0,
-                                  backgroundColor: logged ? colorMap[statKey] : 'transparent',
-                                  border: `1.5px solid ${colorMap[statKey]}`,
-                                }} />
-                                <Typography variant="caption" sx={{
-                                  fontSize: '0.6rem', lineHeight: 1.2,
-                                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                                }}>
+                                <Box
+                                  sx={{
+                                    width: 10,
+                                    height: 10,
+                                    borderRadius: '50%',
+                                    flexShrink: 0,
+                                    backgroundColor: logged
+                                      ? colorMap[statKey]
+                                      : 'transparent',
+                                    border: `1.5px solid ${colorMap[statKey]}`,
+                                  }}
+                                />
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    fontSize: '0.6rem',
+                                    lineHeight: 1.2,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
                                   {sk.name}
                                 </Typography>
                               </Box>
@@ -2312,11 +2503,25 @@ export default function Dashboard({
             }
             sx={{ mb: 2 }}
           />
-          <Typography variant="subtitle2" gutterBottom>Journal</Typography>
+          <Typography variant="subtitle2" gutterBottom>
+            Journal
+          </Typography>
           {[
-            { key: 'prompt1', question: 'How are you feeling? Why do you think that is? If you don\'t know, make two guesses.' },
-            { key: 'prompt2', question: 'What are you thinking about? Write at least three sentences about a current problem, a new idea, or what you are currently grateful for.' },
-            { key: 'prompt3', question: 'What action steps can you take now? Where are you going next and what will you be doing before your next journal entry?' },
+            {
+              key: 'prompt1',
+              question:
+                "How are you feeling? Why do you think that is? If you don't know, make two guesses.",
+            },
+            {
+              key: 'prompt2',
+              question:
+                'What are you thinking about? Write at least three sentences about a current problem, a new idea, or what you are currently grateful for.',
+            },
+            {
+              key: 'prompt3',
+              question:
+                'What action steps can you take now? Where are you going next and what will you be doing before your next journal entry?',
+            },
           ].map((p) => (
             <TextField
               key={p.key}

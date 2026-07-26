@@ -31,7 +31,9 @@ test('navigates to different tabs', async () => {
   ).toBeInTheDocument();
 
   // Click on Measurements tab
-  const measurementsTab = screen.getAllByRole('button', { name: /Measurements/i })[0];
+  const measurementsTab = screen.getAllByRole('button', {
+    name: /Measurements/i,
+  })[0];
   fireEvent.click(measurementsTab);
   expect(await screen.findByText(/Body Measurements/i)).toBeInTheDocument();
 

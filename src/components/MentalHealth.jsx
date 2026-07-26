@@ -86,9 +86,21 @@ const metricColors = {
 };
 
 const helmPrompts = [
-  { key: 'prompt1', question: 'How are you feeling? Why do you think that is? If you don\'t know, make two guesses.' },
-  { key: 'prompt2', question: 'What are you thinking about? Write at least three sentences about a current problem, a new idea, or what you are currently grateful for.' },
-  { key: 'prompt3', question: 'What action steps can you take now? Where are you going next and what will you be doing before your next journal entry?' },
+  {
+    key: 'prompt1',
+    question:
+      "How are you feeling? Why do you think that is? If you don't know, make two guesses.",
+  },
+  {
+    key: 'prompt2',
+    question:
+      'What are you thinking about? Write at least three sentences about a current problem, a new idea, or what you are currently grateful for.',
+  },
+  {
+    key: 'prompt3',
+    question:
+      'What action steps can you take now? Where are you going next and what will you be doing before your next journal entry?',
+  },
 ];
 
 export default function MentalHealth() {
@@ -156,7 +168,9 @@ export default function MentalHealth() {
   useEffect(() => {
     const fetchCheckin = async () => {
       try {
-        const response = await axios.get(`/api/mental-health/checkin/${formData.date}`);
+        const response = await axios.get(
+          `/api/mental-health/checkin/${formData.date}`
+        );
         const { mental, journal } = response.data;
         if (mental) {
           setFormData((prev) => ({
@@ -274,7 +288,11 @@ export default function MentalHealth() {
           value={-1}
           sx={{
             flex: 1,
-            '&.Mui-selected': { bgcolor: 'error.main', color: '#fff', '&:hover': { bgcolor: 'error.dark' } },
+            '&.Mui-selected': {
+              bgcolor: 'error.main',
+              color: '#fff',
+              '&:hover': { bgcolor: 'error.dark' },
+            },
           }}
         >
           Low
@@ -283,7 +301,11 @@ export default function MentalHealth() {
           value={0}
           sx={{
             flex: 1,
-            '&.Mui-selected': { bgcolor: 'success.main', color: '#fff', '&:hover': { bgcolor: 'success.dark' } },
+            '&.Mui-selected': {
+              bgcolor: 'success.main',
+              color: '#fff',
+              '&:hover': { bgcolor: 'success.dark' },
+            },
           }}
         >
           Balanced
@@ -292,7 +314,11 @@ export default function MentalHealth() {
           value={1}
           sx={{
             flex: 1,
-            '&.Mui-selected': { bgcolor: 'warning.main', color: '#fff', '&:hover': { bgcolor: 'warning.dark' } },
+            '&.Mui-selected': {
+              bgcolor: 'warning.main',
+              color: '#fff',
+              '&:hover': { bgcolor: 'warning.dark' },
+            },
           }}
         >
           High
@@ -310,7 +336,14 @@ export default function MentalHealth() {
   }
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'auto',
+      }}
+    >
       <Typography variant="h4" gutterBottom>
         Mental Health
       </Typography>
@@ -324,8 +357,14 @@ export default function MentalHealth() {
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 4 }}>
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>Daily Check-In</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic', mb: 2 }}>
+            <Typography variant="h6" gutterBottom>
+              Daily Check-In
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontStyle: 'italic', mb: 2 }}
+            >
               "Track your experiences, goals, blessings, and overall progress."
             </Typography>
             <form onSubmit={handleSubmit}>
@@ -364,7 +403,12 @@ export default function MentalHealth() {
                   sx={{ mb: 2 }}
                 />
               ))}
-              <Button type="submit" variant="contained" fullWidth color="primary">
+              <Button
+                type="submit"
+                variant="contained"
+                fullWidth
+                color="primary"
+              >
                 Save Check-In
               </Button>
             </form>
@@ -373,7 +417,16 @@ export default function MentalHealth() {
 
         <Grid size={{ xs: 12, md: 8 }}>
           <Paper sx={{ p: 2, mb: 3 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                mb: 2,
+                flexWrap: 'wrap',
+                gap: 1,
+              }}
+            >
               <Typography variant="h6">Progress Chart</Typography>
               <FormControl size="small" sx={{ minWidth: 180 }}>
                 <InputLabel id="metric-select-label">Metric</InputLabel>
@@ -396,17 +449,53 @@ export default function MentalHealth() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={formatDateTick} interval="preserveStartEnd" />
-                    <YAxis domain={yDomain} tick={{ fontSize: 11 }} ticks={[-1, 0, 1]} tickFormatter={(v) => valueLabel(v)} />
-                    <Tooltip formatter={(v) => [valueLabel(v), metrics.find((m) => m.key === selectedMetric)?.label]} labelFormatter={(l) => `Date: ${l}`} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10 }}
+                      tickFormatter={formatDateTick}
+                      interval="preserveStartEnd"
+                    />
+                    <YAxis
+                      domain={yDomain}
+                      tick={{ fontSize: 11 }}
+                      ticks={[-1, 0, 1]}
+                      tickFormatter={(v) => valueLabel(v)}
+                    />
+                    <Tooltip
+                      formatter={(v) => [
+                        valueLabel(v),
+                        metrics.find((m) => m.key === selectedMetric)?.label,
+                      ]}
+                      labelFormatter={(l) => `Date: ${l}`}
+                    />
                     <Legend />
-                    <Line type="monotone" dataKey="value" name={metrics.find((m) => m.key === selectedMetric)?.label} stroke={metricColors[selectedMetric] || '#1976d2'} activeDot={{ r: 8 }} dot={{ r: 3 }} strokeWidth={2} connectNulls />
+                    <Line
+                      type="monotone"
+                      dataKey="value"
+                      name={
+                        metrics.find((m) => m.key === selectedMetric)?.label
+                      }
+                      stroke={metricColors[selectedMetric] || '#1976d2'}
+                      activeDot={{ r: 8 }}
+                      dot={{ r: 3 }}
+                      strokeWidth={2}
+                      connectNulls
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Box
+                  sx={{
+                    height: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Typography color="text.secondary">
-                    {chartData.length === 1 ? 'Need at least 2 entries to show a chart' : 'No data yet. Start tracking!'}
+                    {chartData.length === 1
+                      ? 'Need at least 2 entries to show a chart'
+                      : 'No data yet. Start tracking!'}
                   </Typography>
                 </Box>
               )}
@@ -414,11 +503,15 @@ export default function MentalHealth() {
           </Paper>
 
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>Journal History</Typography>
+            <Typography variant="h6" gutterBottom>
+              Journal History
+            </Typography>
             {journalLoading ? (
               <CircularProgress />
             ) : journalEntries.length === 0 ? (
-              <Typography color="text.secondary">No journal entries yet.</Typography>
+              <Typography color="text.secondary">
+                No journal entries yet.
+              </Typography>
             ) : (
               journalEntries.map((entry) => (
                 <Accordion key={entry.id}>
@@ -428,8 +521,15 @@ export default function MentalHealth() {
                   <AccordionDetails>
                     {helmPrompts.map((p) => (
                       <Box key={p.key} sx={{ mb: 2 }}>
-                        <Typography variant="caption" color="text.secondary">{p.question}</Typography>
-                        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{entry[p.key] || '(empty)'}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {p.question}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          sx={{ whiteSpace: 'pre-wrap' }}
+                        >
+                          {entry[p.key] || '(empty)'}
+                        </Typography>
                       </Box>
                     ))}
                   </AccordionDetails>
@@ -439,15 +539,33 @@ export default function MentalHealth() {
           </Paper>
 
           <Paper sx={{ p: 2, mt: 3 }}>
-            <Typography variant="h6" gutterBottom>Metric Descriptions</Typography>
+            <Typography variant="h6" gutterBottom>
+              Metric Descriptions
+            </Typography>
             <Grid container spacing={2}>
               {metrics.map((m) => (
                 <Grid key={m.key} size={{ xs: 12, sm: 6, md: 4 }}>
                   <Paper variant="outlined" sx={{ p: 1.5 }}>
-                    <Typography variant="subtitle2" gutterBottom>{m.label}</Typography>
-                    <Typography variant="caption" display="block" sx={{ mb: 0.5 }}><b>Low:</b> {m.lowDesc}</Typography>
-                    <Typography variant="caption" display="block" sx={{ mb: 0.5 }}><b>Balanced:</b> {m.balancedDesc}</Typography>
-                    <Typography variant="caption" display="block"><b>High:</b> {m.highDesc}</Typography>
+                    <Typography variant="subtitle2" gutterBottom>
+                      {m.label}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      display="block"
+                      sx={{ mb: 0.5 }}
+                    >
+                      <b>Low:</b> {m.lowDesc}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      display="block"
+                      sx={{ mb: 0.5 }}
+                    >
+                      <b>Balanced:</b> {m.balancedDesc}
+                    </Typography>
+                    <Typography variant="caption" display="block">
+                      <b>High:</b> {m.highDesc}
+                    </Typography>
                   </Paper>
                 </Grid>
               ))}
@@ -462,7 +580,11 @@ export default function MentalHealth() {
         onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert onClose={() => setSnackbar((s) => ({ ...s, open: false }))} severity={snackbar.severity} variant="filled">
+        <Alert
+          onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
+          severity={snackbar.severity}
+          variant="filled"
+        >
           {snackbar.message}
         </Alert>
       </Snackbar>

@@ -1,9 +1,27 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Box, Typography, Card, Button, IconButton,
-  Chip, Dialog, DialogTitle, DialogContent,
-  DialogActions, TextField, Select, MenuItem, FormControl, InputLabel,
-  Snackbar, Alert, Tabs, Tab, Divider, Tooltip, LinearProgress,
+  Box,
+  Typography,
+  Card,
+  Button,
+  IconButton,
+  Chip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Snackbar,
+  Alert,
+  Tabs,
+  Tab,
+  Divider,
+  Tooltip,
+  LinearProgress,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -48,18 +66,27 @@ export default function TodoList() {
   const [filter, setFilter] = useState('active');
   const [dialog, setDialog] = useState({ open: false, edit: null });
   const [form, setForm] = useState({ ...defaultForm });
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
   const [confirmDelete, setConfirmDelete] = useState(null);
 
-  const showSnackbar = (message, severity = 'success') => setSnackbar({ open: true, message, severity });
+  const showSnackbar = (message, severity = 'success') =>
+    setSnackbar({ open: true, message, severity });
 
   const fetchTasks = useCallback(async () => {
     try {
-      const res = await axios.get(`/api/todo/tasks?status=${filter === 'overdue' ? 'active' : filter}`);
+      const res = await axios.get(
+        `/api/todo/tasks?status=${filter === 'overdue' ? 'active' : filter}`
+      );
       let data = res.data;
       if (filter === 'overdue') {
         const today = new Date().toISOString().split('T')[0];
-        data = data.filter((t) => t.due_date && t.due_date < today && t.completed === 0);
+        data = data.filter(
+          (t) => t.due_date && t.due_date < today && t.completed === 0
+        );
       }
       setTasks(data);
     } catch (err) {
@@ -69,7 +96,9 @@ export default function TodoList() {
     }
   }, [filter]);
 
-  useEffect(() => { fetchTasks(); }, [fetchTasks]);
+  useEffect(() => {
+    fetchTasks();
+  }, [fetchTasks]);
 
   const getDaysUntil = (dateStr) => {
     if (!dateStr) return null;
@@ -111,9 +140,13 @@ export default function TodoList() {
       priority: task.priority || 1,
       start_date: task.start_date || '',
       due_date: task.due_date || '',
-      rewards: task.rewards && task.rewards.length > 0
-        ? task.rewards.map((r) => ({ stat_name: r.stat_name, bonus: r.bonus }))
-        : [{ stat_name: 'strength', bonus: 1 }],
+      rewards:
+        task.rewards && task.rewards.length > 0
+          ? task.rewards.map((r) => ({
+              stat_name: r.stat_name,
+              bonus: r.bonus,
+            }))
+          : [{ stat_name: 'strength', bonus: 1 }],
     });
     setDialog({ open: true, edit: task });
   };
@@ -124,7 +157,10 @@ export default function TodoList() {
         ...form,
         xp_reward: parseInt(form.xp_reward) || 5,
         priority: parseInt(form.priority) || 1,
-        rewards: form.rewards.map((r) => ({ ...r, bonus: parseInt(r.bonus) || 1 })),
+        rewards: form.rewards.map((r) => ({
+          ...r,
+          bonus: parseInt(r.bonus) || 1,
+        })),
       };
       if (dialog.edit) {
         await axios.put(`/api/todo/tasks/${dialog.edit.id}`, payload);
@@ -135,7 +171,10 @@ export default function TodoList() {
       fetchTasks();
       showSnackbar(dialog.edit ? 'Task updated' : 'Task created');
     } catch (err) {
-      showSnackbar(`Failed to save: ${err.response?.data?.error || err.message}`, 'error');
+      showSnackbar(
+        `Failed to save: ${err.response?.data?.error || err.message}`,
+        'error'
+      );
     }
   };
 
@@ -144,13 +183,20 @@ export default function TodoList() {
       const res = await axios.post(`/api/todo/tasks/${task.id}/complete`);
       fetchTasks();
       const xpMsg = `+${res.data.xpGained} XP`;
-      const statMsg = task.rewards.map((r) => {
-        const cfg = STAT_CONFIG.find((s) => s.key === r.stat_name);
-        return `${cfg?.icon || ''} +${r.bonus} ${cfg?.label || r.stat_name}`;
-      }).join(', ');
-      showSnackbar(`${xpMsg}${statMsg ? ' | ' + statMsg : ''}${res.data.leveledUp ? ' | LEVEL UP!' : ''}`);
+      const statMsg = task.rewards
+        .map((r) => {
+          const cfg = STAT_CONFIG.find((s) => s.key === r.stat_name);
+          return `${cfg?.icon || ''} +${r.bonus} ${cfg?.label || r.stat_name}`;
+        })
+        .join(', ');
+      showSnackbar(
+        `${xpMsg}${statMsg ? ' | ' + statMsg : ''}${res.data.leveledUp ? ' | LEVEL UP!' : ''}`
+      );
     } catch (err) {
-      showSnackbar(`Failed: ${err.response?.data?.error || err.message}`, 'error');
+      showSnackbar(
+        `Failed: ${err.response?.data?.error || err.message}`,
+        'error'
+      );
     }
   };
 
@@ -160,7 +206,10 @@ export default function TodoList() {
       fetchTasks();
       showSnackbar('Completion undone');
     } catch (err) {
-      showSnackbar(`Failed: ${err.response?.data?.error || err.message}`, 'error');
+      showSnackbar(
+        `Failed: ${err.response?.data?.error || err.message}`,
+        'error'
+      );
     }
   };
 
@@ -176,11 +225,16 @@ export default function TodoList() {
   };
 
   const addRewardRow = () => {
-    setForm({ ...form, rewards: [...form.rewards, { stat_name: 'strength', bonus: 1 }] });
+    setForm({
+      ...form,
+      rewards: [...form.rewards, { stat_name: 'strength', bonus: 1 }],
+    });
   };
 
   const updateReward = (index, field, value) => {
-    const updated = form.rewards.map((r, i) => i === index ? { ...r, [field]: value } : r);
+    const updated = form.rewards.map((r, i) =>
+      i === index ? { ...r, [field]: value } : r
+    );
     setForm({ ...form, rewards: updated });
   };
 
@@ -190,7 +244,9 @@ export default function TodoList() {
   };
 
   const renderTaskCard = (task) => {
-    const priorityCfg = PRIORITY_CONFIG.find((p) => p.value === task.priority) || PRIORITY_CONFIG[0];
+    const priorityCfg =
+      PRIORITY_CONFIG.find((p) => p.value === task.priority) ||
+      PRIORITY_CONFIG[0];
     const dueLabel = getDueLabel(task.due_date);
     const dueColor = getDueColor(task.due_date, task.completed);
 
@@ -206,7 +262,8 @@ export default function TodoList() {
           borderLeftColor: task.completed
             ? 'success.main'
             : task.rewards[0]
-              ? (STAT_CONFIG.find((s) => s.key === task.rewards[0].stat_name)?.color || 'primary.main')
+              ? STAT_CONFIG.find((s) => s.key === task.rewards[0].stat_name)
+                  ?.color || 'primary.main'
               : 'primary.main',
         }}
       >
@@ -214,12 +271,16 @@ export default function TodoList() {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
             <IconButton
               size="small"
-              onClick={() => task.completed ? handleUncomplete(task) : handleComplete(task)}
+              onClick={() =>
+                task.completed ? handleUncomplete(task) : handleComplete(task)
+              }
               sx={{ p: 0.5 }}
             >
-              {task.completed
-                ? <CheckCircleIcon sx={{ color: 'success.main', fontSize: 22 }} />
-                : <RadioButtonUncheckedIcon sx={{ fontSize: 22 }} />}
+              {task.completed ? (
+                <CheckCircleIcon sx={{ color: 'success.main', fontSize: 22 }} />
+              ) : (
+                <RadioButtonUncheckedIcon sx={{ fontSize: 22 }} />
+              )}
             </IconButton>
             <Typography
               variant="body1"
@@ -236,14 +297,22 @@ export default function TodoList() {
             </Typography>
             {!task.completed && (
               <Tooltip title="Edit">
-                <IconButton size="small" onClick={() => handleOpenEdit(task)} sx={{ p: 0.5 }}>
+                <IconButton
+                  size="small"
+                  onClick={() => handleOpenEdit(task)}
+                  sx={{ p: 0.5 }}
+                >
                   <EditIcon sx={{ fontSize: 16 }} />
                 </IconButton>
               </Tooltip>
             )}
             {!task.completed && (
               <Tooltip title="Delete">
-                <IconButton size="small" onClick={() => setConfirmDelete(task)} sx={{ p: 0.5 }}>
+                <IconButton
+                  size="small"
+                  onClick={() => setConfirmDelete(task)}
+                  sx={{ p: 0.5 }}
+                >
                   <DeleteIcon sx={{ fontSize: 16 }} />
                 </IconButton>
               </Tooltip>
@@ -251,12 +320,24 @@ export default function TodoList() {
           </Box>
 
           {task.description && (
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 4.5, mb: 0.5 }}>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ ml: 4.5, mb: 0.5 }}
+            >
               {task.description}
             </Typography>
           )}
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', ml: 4.5 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              flexWrap: 'wrap',
+              ml: 4.5,
+            }}
+          >
             <Chip
               label={priorityCfg.label}
               size="small"
@@ -292,7 +373,9 @@ export default function TodoList() {
                     color: cfg?.color || '#666',
                     '& .MuiChip-icon': { color: cfg?.color || '#666' },
                   }}
-                  icon={<span style={{ fontSize: '0.75rem' }}>{cfg?.icon}</span>}
+                  icon={
+                    <span style={{ fontSize: '0.75rem' }}>{cfg?.icon}</span>
+                  }
                 />
               );
             })}
@@ -302,7 +385,9 @@ export default function TodoList() {
                 label={dueLabel}
                 size="small"
                 color={dueColor}
-                icon={dueColor === 'error' ? <WarningAmberIcon /> : <ScheduleIcon />}
+                icon={
+                  dueColor === 'error' ? <WarningAmberIcon /> : <ScheduleIcon />
+                }
                 sx={{ height: 20, fontSize: '0.7rem' }}
               />
             )}
@@ -320,18 +405,40 @@ export default function TodoList() {
 
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100%',
+        }}
+      >
         <LinearProgress sx={{ width: 200 }} />
       </Box>
     );
   }
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', p: 2 }}>
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        p: 2,
+      }}
+    >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.5 }}>
         <AssignmentIcon sx={{ fontSize: 32, color: '#42a5f5' }} />
-        <Typography variant="h5" fontWeight="bold" sx={{ mr: 'auto' }}>Quests</Typography>
-        <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={handleOpenCreate}>
+        <Typography variant="h5" fontWeight="bold" sx={{ mr: 'auto' }}>
+          Quests
+        </Typography>
+        <Button
+          variant="contained"
+          size="small"
+          startIcon={<AddIcon />}
+          onClick={handleOpenCreate}
+        >
           New Quest
         </Button>
       </Box>
@@ -339,7 +446,16 @@ export default function TodoList() {
       <Tabs
         value={filter}
         onChange={(_, v) => setFilter(v)}
-        sx={{ mb: 1.5, minHeight: 32, '& .MuiTab-root': { minHeight: 32, py: 0, textTransform: 'none', fontWeight: 600 } }}
+        sx={{
+          mb: 1.5,
+          minHeight: 32,
+          '& .MuiTab-root': {
+            minHeight: 32,
+            py: 0,
+            textTransform: 'none',
+            fontWeight: 600,
+          },
+        }}
       >
         <Tab label="Active" value="active" />
         <Tab label="All" value="all" />
@@ -350,12 +466,16 @@ export default function TodoList() {
       <Box sx={{ flex: 1, overflow: 'auto' }}>
         {tasks.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 6 }}>
-            <AssignmentIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
+            <AssignmentIcon
+              sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }}
+            />
             <Typography variant="body1" color="text.secondary">
-              {filter === 'active' && 'No active quests. Create one to start earning XP!'}
+              {filter === 'active' &&
+                'No active quests. Create one to start earning XP!'}
               {filter === 'all' && 'No quests yet. Create your first quest!'}
               {filter === 'overdue' && 'No overdue quests. Nice work!'}
-              {filter === 'completed' && 'No completed quests yet. Get to work!'}
+              {filter === 'completed' &&
+                'No completed quests yet. Get to work!'}
             </Typography>
           </Box>
         ) : (
@@ -363,7 +483,12 @@ export default function TodoList() {
         )}
       </Box>
 
-      <Dialog open={dialog.open} onClose={() => setDialog({ open: false, edit: null })} maxWidth="sm" fullWidth>
+      <Dialog
+        open={dialog.open}
+        onClose={() => setDialog({ open: false, edit: null })}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>{dialog.edit ? 'Edit Quest' : 'New Quest'}</DialogTitle>
         <DialogContent>
           <TextField
@@ -399,7 +524,9 @@ export default function TodoList() {
                 onChange={(e) => setForm({ ...form, priority: e.target.value })}
               >
                 {PRIORITY_CONFIG.map((p) => (
-                  <MenuItem key={p.value} value={p.value}>{p.label}</MenuItem>
+                  <MenuItem key={p.value} value={p.value}>
+                    {p.label}
+                  </MenuItem>
                 ))}
               </Select>
             </FormControl>
@@ -425,10 +552,15 @@ export default function TodoList() {
           </Box>
 
           <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 1 }}>Stat Rewards</Typography>
+          <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 1 }}>
+            Stat Rewards
+          </Typography>
 
           {form.rewards.map((r, i) => (
-            <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <Box
+              key={i}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}
+            >
               <FormControl sx={{ flex: 2 }}>
                 <InputLabel>Stat</InputLabel>
                 <Select
@@ -437,7 +569,9 @@ export default function TodoList() {
                   onChange={(e) => updateReward(i, 'stat_name', e.target.value)}
                 >
                   {STAT_CONFIG.map((sc) => (
-                    <MenuItem key={sc.key} value={sc.key}>{sc.icon} {sc.label}</MenuItem>
+                    <MenuItem key={sc.key} value={sc.key}>
+                      {sc.icon} {sc.label}
+                    </MenuItem>
                   ))}
                 </Select>
               </FormControl>
@@ -459,13 +593,24 @@ export default function TodoList() {
             </Box>
           ))}
 
-          <Button size="small" startIcon={<AddIcon />} onClick={addRewardRow} sx={{ mt: 0.5 }}>
+          <Button
+            size="small"
+            startIcon={<AddIcon />}
+            onClick={addRewardRow}
+            sx={{ mt: 0.5 }}
+          >
             Add Stat Reward
           </Button>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDialog({ open: false, edit: null })}>Cancel</Button>
-          <Button onClick={handleSave} variant="contained" disabled={!form.title || form.rewards.length === 0}>
+          <Button onClick={() => setDialog({ open: false, edit: null })}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSave}
+            variant="contained"
+            disabled={!form.title || form.rewards.length === 0}
+          >
             {dialog.edit ? 'Update' : 'Create'}
           </Button>
         </DialogActions>
@@ -474,16 +619,31 @@ export default function TodoList() {
       <Dialog open={!!confirmDelete} onClose={() => setConfirmDelete(null)}>
         <DialogTitle>Delete Quest</DialogTitle>
         <DialogContent>
-          <Typography>Are you sure you want to delete &quot;{confirmDelete?.title}&quot;?</Typography>
+          <Typography>
+            Are you sure you want to delete &quot;{confirmDelete?.title}&quot;?
+          </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmDelete(null)}>Cancel</Button>
-          <Button onClick={() => handleDelete(confirmDelete.id)} color="error" variant="contained">Delete</Button>
+          <Button
+            onClick={() => handleDelete(confirmDelete.id)}
+            color="error"
+            variant="contained"
+          >
+            Delete
+          </Button>
         </DialogActions>
       </Dialog>
 
-      <Snackbar open={snackbar.open} autoHideDuration={4000} onClose={() => setSnackbar({ ...snackbar, open: false })}>
-        <Alert severity={snackbar.severity} onClose={() => setSnackbar({ ...snackbar, open: false })}>
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      >
+        <Alert
+          severity={snackbar.severity}
+          onClose={() => setSnackbar({ ...snackbar, open: false })}
+        >
           {snackbar.message}
         </Alert>
       </Snackbar>

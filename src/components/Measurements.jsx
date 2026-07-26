@@ -247,7 +247,14 @@ export default function Measurements() {
   }
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'auto',
+      }}
+    >
       <Typography variant="h4" gutterBottom>
         Body Measurements
       </Typography>
