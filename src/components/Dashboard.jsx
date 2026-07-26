@@ -717,7 +717,8 @@ export default function Dashboard({
   const calendarDays = useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
-    const firstDay = new Date(year, month, 1).getDay();
+    const firstDayRaw = new Date(year, month, 1).getDay(); // 0=Sun..6=Sat
+    const firstDay = (firstDayRaw + 6) % 7; // 0=Mon..6=Sun
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
     const days = [];
@@ -855,13 +856,13 @@ export default function Dashboard({
               }}
             >
               {[
-                { label: 'Su', short: 'S', key: 'sun' },
                 { label: 'Mo', short: 'M', key: 'mon' },
                 { label: 'Tu', short: 'T', key: 'tue' },
                 { label: 'We', short: 'W', key: 'wed' },
                 { label: 'Th', short: 'T', key: 'thu' },
                 { label: 'Fr', short: 'F', key: 'fri' },
                 { label: 'Sa', short: 'S', key: 'sat' },
+                { label: 'Su', short: 'S', key: 'sun' },
               ].map((d) => (
                 <Typography
                   key={d.key}
