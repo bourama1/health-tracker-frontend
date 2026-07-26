@@ -19,6 +19,7 @@ import {
   IconButton,
   Paper,
   Tooltip,
+  Badge,
   ToggleButtonGroup,
   ToggleButton,
   useTheme,
@@ -36,6 +37,7 @@ import RestaurantIcon from '@mui/icons-material/Restaurant';
 import CasinoIcon from '@mui/icons-material/Casino';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import AssignmentIcon from '@mui/icons-material/Assignment';
 import Body from '../vendor/body-highlighter';
 import axios from '../api';
 import { BODY_MAP_MAPPING } from '../constants/muscles';
@@ -284,6 +286,7 @@ export default function Dashboard({
     mentalHealth: [],
     nutrition: [],
     journal: [],
+    todos: [],
   });
   const [plans, setPlans] = useState([]);
   const [sbSkills, setSbSkills] = useState([]);
@@ -354,6 +357,7 @@ export default function Dashboard({
         journalRes,
         sbDataRes,
         sbLogsRes,
+        todoRes,
       ] = await Promise.all([
         axios.get('/api/sleep'),
         axios.get('/api/activity'),
@@ -367,6 +371,7 @@ export default function Dashboard({
         axios.get('/api/mental-health/journal'),
         axios.get('/api/stat-builder/data'),
         axios.get(`/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`),
+        axios.get('/api/todo/tasks?status=all'),
       ]);
 
       setSbSkills((sbDataRes.data.skills || []).sort((a, b) => a.difficulty - b.difficulty));
@@ -381,6 +386,7 @@ export default function Dashboard({
         mentalHealth: mentalHealthRes.data,
         nutrition: nutritionRes.data,
         journal: journalRes.data,
+        todos: todoRes.data,
       });
       setPlans(planRes.data);
     } catch (error) {
@@ -443,6 +449,9 @@ export default function Dashboard({
     );
     const nutrition = allData.nutrition.find((n) => n.date === activeDateStr);
     const journal = allData.journal.find((j) => j.date === activeDateStr);
+    const dueTasks = (allData.todos || [])
+      .filter((t) => t.due_date === activeDateStr)
+      .sort((a, b) => (b.priority || 0) - (a.priority || 0));
 
     const dateObj = new Date(activeDateStr + 'T00:00:00');
     const dayName = DAYS_OF_WEEK[dateObj.getDay()];
@@ -468,6 +477,7 @@ export default function Dashboard({
       mentalHealth,
       nutrition,
       journal,
+      dueTasks,
     };
   }, [allData, activeDateStr, plans]);
 
@@ -681,6 +691,22 @@ export default function Dashboard({
     }
   };
 
+  const handleToggleTodo = async (task) => {
+    try {
+      if (task.completed) {
+        await axios.post(`/api/todo/tasks/${task.id}/uncomplete`);
+      } else {
+        await axios.post(`/api/todo/tasks/${task.id}/complete`);
+      }
+      fetchData();
+    } catch (error) {
+      showSnackbar(
+        `Failed to update task: ${error.response?.data?.error || error.message}`,
+        'error'
+      );
+    }
+  };
+
   // Calendar Helpers
   const calendarDays = useMemo(() => {
     const year = currentMonth.getFullYear();
@@ -696,6 +722,7 @@ export default function Dashboard({
       const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
       const sleepRec = allData.sleep.find((s) => s.date === dateStr);
       const actRec = allData.activity.find((a) => a.date === dateStr);
+      const dueTasks = (allData.todos || []).filter((t) => t.due_date === dateStr);
       days.push({
         day: i,
         dateStr,
@@ -705,6 +732,9 @@ export default function Dashboard({
         hasPhotos: allData.photoDates.includes(dateStr),
         hasMentalHealth: allData.mentalHealth.some((m) => m.date === dateStr),
         hasNutrition: allData.nutrition.some((n) => n.date === dateStr),
+        dueTasks,
+        hasTodo: dueTasks.length > 0,
+        openTodoCount: dueTasks.filter((t) => !t.completed).length,
         activity: actRec,
         movementIndex: actRec?.movement_index ?? null,
         sleepScore: sleepRec?.sleep_score ?? null,
@@ -1030,6 +1060,28 @@ export default function Dashboard({
                           sx={{ fontSize: { xs: 12, sm: 16 }, color: '#ff9800' }}
                         />
                       )}
+                      {d.hasTodo && (
+                        <Badge
+                          badgeContent={d.openTodoCount}
+                          color="error"
+                          sx={{
+                            '& .MuiBadge-badge': {
+                              fontSize: '0.5rem',
+                              height: 12,
+                              minWidth: 12,
+                              right: -2,
+                              top: -1,
+                            },
+                          }}
+                        >
+                          <AssignmentIcon
+                            sx={{
+                              fontSize: { xs: 12, sm: 16 },
+                              color: d.openTodoCount > 0 ? '#42a5f5' : 'text.disabled',
+                            }}
+                          />
+                        </Badge>
+                      )}
                     </Box>
                   </Paper>
                 );
@@ -1069,6 +1121,112 @@ export default function Dashboard({
                 <RestaurantIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: '#ff9800' }} />
                 <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Food</Typography>
               </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <AssignmentIcon sx={{ fontSize: { xs: 12, sm: 16 }, color: '#42a5f5' }} />
+                <Typography variant="caption" sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}>Tasks</Typography>
+              </Box>
+            </Box>
+
+            <Divider sx={{ mt: { xs: 1.5, sm: 2 }, mb: 1 }} />
+
+            <Box>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  mb: 0.5,
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <AssignmentIcon sx={{ fontSize: 18, color: '#42a5f5' }} />
+                  <Typography variant="subtitle2" fontWeight="bold">
+                    Tasks due{' '}
+                    {activeDateStr === toDateString(new Date())
+                      ? 'today'
+                      : `on ${new Date(activeDateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+                  </Typography>
+                </Box>
+                <Button size="small" onClick={() => onNavigate('ToDo')}>
+                  View all
+                </Button>
+              </Box>
+              {activeData.dueTasks.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
+                  No tasks due this day.
+                </Typography>
+              ) : (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  {activeData.dueTasks.map((task) => (
+                    <Box
+                      key={task.id}
+                      onClick={() => handleToggleTodo(task)}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 1,
+                        px: 1,
+                        py: 0.5,
+                        borderRadius: 1,
+                        cursor: 'pointer',
+                        opacity: task.completed ? 0.6 : 1,
+                        '&:hover': {
+                          bgcolor: alpha(theme.palette.primary.main, 0.05),
+                        },
+                      }}
+                    >
+                      {task.completed ? (
+                        <CheckCircleIcon color="success" sx={{ fontSize: 18, mt: 0.3 }} />
+                      ) : (
+                        <AssignmentIcon
+                          sx={{
+                            fontSize: 18,
+                            mt: 0.3,
+                            color:
+                              task.priority === 3
+                                ? 'error.main'
+                                : task.priority === 2
+                                  ? 'warning.main'
+                                  : 'text.secondary',
+                          }}
+                        />
+                      )}
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              flex: 1,
+                              textDecoration: task.completed ? 'line-through' : 'none',
+                            }}
+                            noWrap
+                          >
+                            {task.title}
+                          </Typography>
+                          {!task.completed && task.priority === 3 && (
+                            <Chip label="High" size="small" color="error" sx={{ height: 18, fontSize: '0.65rem' }} />
+                          )}
+                        </Box>
+                        {task.description && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                              textDecoration: task.completed ? 'line-through' : 'none',
+                            }}
+                          >
+                            {task.description}
+                          </Typography>
+                        )}
+                      </Box>
+                    </Box>
+                  ))}
+                </Box>
+              )}
             </Box>
           </Paper>
         </Grid>
