@@ -35,6 +35,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import PsychologyIcon from '@mui/icons-material/Psychology';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import CasinoIcon from '@mui/icons-material/Casino';
+import AcUnitIcon from '@mui/icons-material/AcUnit';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -2089,21 +2090,37 @@ export default function Dashboard({
                                 l.date === activeDateStr &&
                                 l.completed === 1
                             );
+                            const frozen = sbLogs.some(
+                              (l) =>
+                                l.skill_id === sk.id &&
+                                l.date === activeDateStr &&
+                                l.frozen === 1
+                            );
+
+                            const refreshLogs = async () => {
+                              const logsRes = await axios.get(
+                                `/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`
+                              );
+                              setSbLogs(logsRes.data || []);
+                            };
+
                             return (
                               <Box
                                 key={sk.id}
                                 onClick={async () => {
                                   try {
-                                    await axios.post('/api/stat-builder/log', {
-                                      skill_id: sk.id,
-                                      date: activeDateStr,
-                                    });
-                                    const [logsRes] = await Promise.all([
-                                      axios.get(
-                                        `/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`
-                                      ),
-                                    ]);
-                                    setSbLogs(logsRes.data || []);
+                                    if (frozen) {
+                                      await axios.post(
+                                        '/api/stat-builder/freeze',
+                                        { skill_id: sk.id, date: activeDateStr }
+                                      );
+                                    } else {
+                                      await axios.post('/api/stat-builder/log', {
+                                        skill_id: sk.id,
+                                        date: activeDateStr,
+                                      });
+                                    }
+                                    await refreshLogs();
                                   } catch (e) {
                                     showSnackbar(
                                       'Failed to toggle skill',
@@ -2121,11 +2138,15 @@ export default function Dashboard({
                                   cursor: 'pointer',
                                   backgroundColor: logged
                                     ? `${colorMap[statKey]}18`
-                                    : undefined,
+                                    : frozen
+                                      ? 'rgba(79,195,247,0.15)'
+                                      : undefined,
                                   '&:hover': {
                                     backgroundColor: logged
                                       ? `${colorMap[statKey]}30`
-                                      : 'action.hover',
+                                      : frozen
+                                        ? 'rgba(79,195,247,0.28)'
+                                        : 'action.hover',
                                   },
                                 }}
                               >
@@ -2137,8 +2158,12 @@ export default function Dashboard({
                                     flexShrink: 0,
                                     backgroundColor: logged
                                       ? colorMap[statKey]
-                                      : 'transparent',
-                                    border: `1.5px solid ${colorMap[statKey]}`,
+                                      : frozen
+                                        ? '#4fc3f7'
+                                        : 'transparent',
+                                    border: `1.5px solid ${
+                                      frozen ? '#4fc3f7' : colorMap[statKey]
+                                    }`,
                                   }}
                                 />
                                 <Typography
@@ -2152,7 +2177,40 @@ export default function Dashboard({
                                   }}
                                 >
                                   {sk.name}
+                                  {sk.current_streak > 0
+                                    ? ` 🔥${sk.current_streak}`
+                                    : ''}
                                 </Typography>
+                                {!logged && sk.freeze_available && !frozen && (
+                                  <IconButton
+                                    size="small"
+                                    onClick={async (e) => {
+                                      e.stopPropagation();
+                                      try {
+                                        await axios.post(
+                                          '/api/stat-builder/freeze',
+                                          {
+                                            skill_id: sk.id,
+                                            date: activeDateStr,
+                                          }
+                                        );
+                                        await refreshLogs();
+                                      } catch (err) {
+                                        showSnackbar(
+                                          err.response?.data?.error ||
+                                            'Failed to freeze streak',
+                                          'error'
+                                        );
+                                      }
+                                    }}
+                                    title="Freeze this day's streak (once/week)"
+                                    sx={{ p: 0, ml: 'auto' }}
+                                  >
+                                    <AcUnitIcon
+                                      sx={{ fontSize: 11, color: '#4fc3f7' }}
+                                    />
+                                  </IconButton>
+                                )}
                               </Box>
                             );
                           })}

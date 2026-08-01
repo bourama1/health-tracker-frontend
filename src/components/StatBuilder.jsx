@@ -3,6 +3,7 @@ import {
   Box,
   Typography,
   Card,
+  Paper,
   Button,
   IconButton,
   LinearProgress,
@@ -18,11 +19,18 @@ import {
   InputLabel,
   Snackbar,
   Alert,
+  useTheme,
+  alpha,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import CasinoIcon from '@mui/icons-material/Casino';
+import AcUnitIcon from '@mui/icons-material/AcUnit';
+import CheckIcon from '@mui/icons-material/Check';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import TodayIcon from '@mui/icons-material/Today';
 import axios from '../api';
 
 const STAT_CONFIG = [
@@ -34,9 +42,20 @@ const STAT_CONFIG = [
   { key: 'charisma', label: 'Charisma', color: '#ec407a', icon: '⭐' },
 ];
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const FREEZE_COLOR = '#4fc3f7';
+
+// Local-date-safe YYYY-MM-DD formatting (avoids UTC-shift bugs from toISOString).
+const toDateStr = (d) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
 
 export default function StatBuilder() {
+  const theme = useTheme();
   const [profile, setProfile] = useState(null);
   const [stats, setStats] = useState([]);
   const [skills, setSkills] = useState([]);
@@ -49,18 +68,11 @@ export default function StatBuilder() {
     severity: 'success',
   });
 
-  const getWeekDates = () => {
-    const now = new Date();
-    const day = now.getDay();
-    const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-    const monday = new Date(now.setDate(diff));
-    return DAYS.map((_, i) => {
-      const d = new Date(monday);
-      d.setDate(d.getDate() + i);
-      return d.toISOString().split('T')[0];
-    });
-  };
-  const weekDates = useMemo(getWeekDates, []);
+  const todayStr = useMemo(() => toDateStr(new Date()), []);
+  const [currentMonth, setCurrentMonth] = useState(() =>
+    startOfMonth(new Date())
+  );
+  const [selectedDate, setSelectedDate] = useState(todayStr);
 
   const [skillDialog, setSkillDialog] = useState({ open: false, edit: null });
   const [skillForm, setSkillForm] = useState({
@@ -80,30 +92,51 @@ export default function StatBuilder() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [dataRes, logsRes] = await Promise.all([
-        axios.get('/api/stat-builder/data'),
-        axios.get(
-          `/api/stat-builder/logs?from=${weekDates[0]}&to=${weekDates[6]}`
-        ),
-      ]);
+      const dataRes = await axios.get('/api/stat-builder/data');
       setProfile(dataRes.data.profile);
       setStats(dataRes.data.stats);
       setSkills(
         (dataRes.data.skills || []).sort((a, b) => a.difficulty - b.difficulty)
       );
       setUnlocks(dataRes.data.unlocks);
-      setLogs(logsRes.data);
     } catch (err) {
       console.error('StatBuilder fetch error:', err);
       showSnackbar('Failed to load data', 'error');
     } finally {
       setLoading(false);
     }
-  }, [weekDates]);
+  }, []);
+
+  const monthRange = useMemo(() => {
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth();
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return {
+      from: toDateStr(new Date(year, month, 1)),
+      to: toDateStr(new Date(year, month, lastDay)),
+    };
+  }, [currentMonth]);
+
+  const fetchLogs = useCallback(async () => {
+    try {
+      const res = await axios.get(
+        `/api/stat-builder/logs?from=${monthRange.from}&to=${monthRange.to}`
+      );
+      setLogs(res.data || []);
+    } catch (err) {
+      showSnackbar('Failed to load calendar data', 'error');
+    }
+  }, [monthRange]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    fetchLogs();
+  }, [fetchLogs]);
+
+  const refreshAfterAction = () => Promise.all([fetchData(), fetchLogs()]);
 
   const statMap = {};
   stats.forEach((s) => {
@@ -129,19 +162,39 @@ export default function StatBuilder() {
     return entry ? entry.completed === 1 : false;
   };
 
+  const isFrozen = (skillId, date) => {
+    const entry = logMap[skillId]?.[date];
+    return entry ? entry.frozen === 1 : false;
+  };
+
   const handleToggle = async (skillId, date) => {
     try {
       const res = await axios.post('/api/stat-builder/log', {
         skill_id: skillId,
         date,
       });
-      setStats(res.data.stats);
       setProfile(res.data.profile);
-      if (res.data.leveledUp) {
-        showSnackbar('Level Up!', 'success');
-      }
+      if (res.data.leveledUp) showSnackbar('Level Up!', 'success');
+      fetchLogs();
+      fetchData();
     } catch (err) {
       showSnackbar('Failed to toggle log', 'error');
+    }
+  };
+
+  const handleToggleFreeze = async (skillId, date) => {
+    try {
+      const res = await axios.post('/api/stat-builder/freeze', {
+        skill_id: skillId,
+        date,
+      });
+      showSnackbar(res.data.message);
+      refreshAfterAction();
+    } catch (err) {
+      showSnackbar(
+        err.response?.data?.error || 'Failed to toggle freeze',
+        'error'
+      );
     }
   };
 
@@ -206,6 +259,71 @@ export default function StatBuilder() {
   const xpForNext = profile ? xpForLevel((profile.level || 1) + 1) : 150;
   const currentXp = profile?.total_xp || 0;
   const xpProgress = Math.min(100, (currentXp / xpForNext) * 100);
+
+  const calendarDays = useMemo(() => {
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth();
+    const firstDayRaw = new Date(year, month, 1).getDay(); // 0=Sun..6=Sat
+    const firstDay = (firstDayRaw + 6) % 7; // 0=Mon..6=Sun
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const days = [];
+    for (let i = 0; i < firstDay; i++) days.push(null);
+    for (let i = 1; i <= daysInMonth; i++) {
+      const dateStr = toDateStr(new Date(year, month, i));
+      const dayLogs = logs.filter((l) => l.date === dateStr);
+      const completedLogs = dayLogs.filter((l) => l.completed === 1);
+      const completedCount = completedLogs.length;
+      const frozenCount = dayLogs.filter((l) => l.frozen === 1).length;
+
+      const statPoints = {};
+      STAT_CONFIG.forEach((sc) => {
+        statPoints[sc.key] = 0;
+      });
+      let totalPoints = 0;
+      completedLogs.forEach((l) => {
+        const pts = l.difficulty || 1;
+        if (statPoints[l.stat_name] !== undefined) {
+          statPoints[l.stat_name] += pts;
+        }
+        totalPoints += pts;
+      });
+
+      days.push({
+        day: i,
+        dateStr,
+        completedCount,
+        frozenCount,
+        statPoints,
+        totalPoints,
+      });
+    }
+    return days;
+  }, [currentMonth, logs]);
+
+  const changeMonth = (offset) => {
+    const d = new Date(currentMonth);
+    d.setMonth(d.getMonth() + offset);
+    setCurrentMonth(startOfMonth(d));
+  };
+
+  const shiftSelectedDay = (delta) => {
+    const d = new Date(`${selectedDate}T00:00:00`);
+    d.setDate(d.getDate() + delta);
+    const newDateStr = toDateStr(d);
+    setSelectedDate(newDateStr);
+    const newMonth = startOfMonth(d);
+    if (newMonth.getTime() !== currentMonth.getTime()) setCurrentMonth(newMonth);
+  };
+
+  const selectedDateLabel = useMemo(() => {
+    const d = new Date(`${selectedDate}T00:00:00`);
+    return d.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    });
+  }, [selectedDate]);
 
   if (loading)
     return (
@@ -281,160 +399,440 @@ export default function StatBuilder() {
       <Box
         sx={{
           flex: 1,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gridTemplateRows: 'repeat(2, 1fr)',
-          gap: 1,
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          gap: 1.5,
           mb: 1.5,
+          minHeight: 0,
+          overflow: { xs: 'auto', md: 'hidden' },
         }}
       >
-        {STAT_CONFIG.map((sc) => {
-          const stat = statMap[sc.key];
-          const val = stat?.value || 1;
-          const statSkills = skillsByStat[sc.key] || [];
-          return (
-            <Card
-              key={sc.key}
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                overflow: 'hidden',
-                borderTop: `3px solid ${sc.color}`,
-              }}
-            >
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  px: 1.5,
-                  py: 0.75,
-                  backgroundColor: `${sc.color}11`,
-                  borderBottom: `1px solid ${sc.color}22`,
-                }}
+        {/* Calendar */}
+        <Paper
+          sx={{
+            width: { xs: '100%', md: '50%' },
+            flexShrink: 0,
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            borderRadius: 2,
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              mb: 1.5,
+            }}
+          >
+            <Typography variant="h6" fontWeight="bold">
+              {currentMonth.toLocaleDateString('en-US', {
+                month: 'long',
+                year: 'numeric',
+              })}
+            </Typography>
+            <Box>
+              <IconButton size="small" onClick={() => changeMonth(-1)}>
+                <ChevronLeftIcon fontSize="small" />
+              </IconButton>
+              <IconButton size="small" onClick={() => changeMonth(1)}>
+                <ChevronRightIcon fontSize="small" />
+              </IconButton>
+            </Box>
+          </Box>
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(7, 1fr)',
+              gap: 0.8,
+              textAlign: 'center',
+            }}
+          >
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => (
+              <Typography
+                key={i}
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontSize: '0.75rem', fontWeight: 'bold' }}
               >
-                <Typography
-                  variant="h5"
-                  sx={{ fontSize: '1.5rem', lineHeight: 1 }}
+                {d}
+              </Typography>
+            ))}
+            {calendarDays.map((d, idx) => {
+              if (!d) return <Box key={`empty-${idx}`} />;
+              const isSelected = d.dateStr === selectedDate;
+              const isToday = d.dateStr === todayStr;
+              const statSegments = STAT_CONFIG.filter(
+                (sc) => d.statPoints[sc.key] > 0
+              );
+              return (
+                <Box
+                  key={d.dateStr}
+                  onClick={() => setSelectedDate(d.dateStr)}
+                  sx={{
+                    cursor: 'pointer',
+                    borderRadius: 1.5,
+                    py: 0.8,
+                    px: 0.4,
+                    border: '1.5px solid',
+                    borderColor: isSelected ? 'primary.main' : 'transparent',
+                    bgcolor: isSelected
+                      ? alpha(theme.palette.primary.main, 0.12)
+                      : 'transparent',
+                    '&:hover': {
+                      bgcolor: alpha(theme.palette.primary.main, 0.06),
+                    },
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'flex-start',
+                    minHeight: 76,
+                    position: 'relative',
+                  }}
                 >
-                  {sc.icon}
-                </Typography>
-                <Box>
-                  <Typography
-                    variant="caption"
-                    fontWeight="bold"
-                    sx={{ lineHeight: 1, color: 'text.secondary' }}
-                  >
-                    {sc.label}
-                  </Typography>
-                  <Typography
-                    variant="h4"
-                    fontWeight="bold"
-                    sx={{ lineHeight: 1.1 }}
-                  >
-                    {val}
-                  </Typography>
-                </Box>
-              </Box>
-              <Box sx={{ flex: 1, overflow: 'auto', px: 1.5, py: 0.5 }}>
-                {statSkills.length === 0 ? (
-                  <Typography
-                    variant="body2"
-                    sx={{ color: 'text.disabled', textAlign: 'center', py: 1 }}
-                  >
-                    No skills
-                  </Typography>
-                ) : (
-                  statSkills.map((sk) => (
-                    <Box
-                      key={sk.id}
+                  {d.frozenCount > 0 && (
+                    <Typography
                       sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 0.75,
-                        py: 0.35,
+                        position: 'absolute',
+                        top: 2,
+                        right: 4,
+                        fontSize: '0.65rem',
+                        lineHeight: 1,
                       }}
                     >
-                      <Chip
-                        label={`+${sk.difficulty}`}
-                        size="small"
-                        color={
-                          sk.difficulty === 3
-                            ? 'error'
-                            : sk.difficulty === 2
-                              ? 'warning'
-                              : 'success'
-                        }
-                        sx={{ minWidth: 32, fontWeight: 'bold' }}
-                      />
+                      ❄
+                    </Typography>
+                  )}
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontSize: '0.85rem',
+                      fontWeight: isToday ? 'bold' : 'normal',
+                      color: isToday ? 'primary.main' : 'text.primary',
+                    }}
+                  >
+                    {d.day}
+                  </Typography>
+
+                  {statSegments.length > 0 && (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        width: '85%',
+                        height: 7,
+                        borderRadius: 1,
+                        overflow: 'hidden',
+                        mt: 0.6,
+                        gap: '1px',
+                      }}
+                    >
+                      {statSegments.map((sc) => (
+                        <Box
+                          key={sc.key}
+                          title={`${sc.label}: +${d.statPoints[sc.key]}`}
+                          sx={{
+                            flex: d.statPoints[sc.key],
+                            bgcolor: sc.color,
+                          }}
+                        />
+                      ))}
+                    </Box>
+                  )}
+
+                  {d.totalPoints > 0 && (
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        mt: 0.4,
+                        fontWeight: 'bold',
+                        fontSize: '0.7rem',
+                        color: 'text.secondary',
+                      }}
+                    >
+                      +{d.totalPoints}
+                    </Typography>
+                  )}
+                </Box>
+              );
+            })}
+          </Box>
+
+          <Button
+            size="small"
+            startIcon={<TodayIcon sx={{ fontSize: 14 }} />}
+            onClick={() => {
+              setSelectedDate(todayStr);
+              setCurrentMonth(startOfMonth(new Date()));
+            }}
+            sx={{ mt: 1.5, alignSelf: 'flex-start', fontSize: '0.7rem' }}
+          >
+            Jump to today
+          </Button>
+        </Paper>
+
+        {/* Skills for selected day */}
+        <Box
+          sx={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            minWidth: 0,
+            overflow: 'hidden',
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              mb: 1,
+            }}
+          >
+            <IconButton size="small" onClick={() => shiftSelectedDay(-1)}>
+              <ChevronLeftIcon fontSize="small" />
+            </IconButton>
+            <Typography
+              variant="subtitle1"
+              fontWeight="bold"
+              sx={{ flex: 1, textAlign: 'center' }}
+            >
+              {selectedDateLabel}
+              {selectedDate === todayStr && (
+                <Chip
+                  label="Today"
+                  size="small"
+                  color="primary"
+                  sx={{ ml: 1, height: 18, fontSize: '0.65rem' }}
+                />
+              )}
+            </Typography>
+            <IconButton size="small" onClick={() => shiftSelectedDay(1)}>
+              <ChevronRightIcon fontSize="small" />
+            </IconButton>
+          </Box>
+
+          <Box
+            sx={{
+              flex: 1,
+              overflow: 'auto',
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: '1fr',
+                sm: 'repeat(2, 1fr)',
+                lg: 'repeat(3, 1fr)',
+              },
+              gridAutoRows: 'min-content',
+              gap: 1,
+              alignContent: 'start',
+            }}
+          >
+            {STAT_CONFIG.map((sc) => {
+              const stat = statMap[sc.key];
+              const val = stat?.value || 1;
+              const statSkills = skillsByStat[sc.key] || [];
+              return (
+                <Card
+                  key={sc.key}
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                    borderTop: `3px solid ${sc.color}`,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      px: 1.5,
+                      py: 0.75,
+                      backgroundColor: `${sc.color}11`,
+                      borderBottom: `1px solid ${sc.color}22`,
+                    }}
+                  >
+                    <Typography
+                      variant="h5"
+                      sx={{ fontSize: '1.5rem', lineHeight: 1 }}
+                    >
+                      {sc.icon}
+                    </Typography>
+                    <Box>
+                      <Typography
+                        variant="caption"
+                        fontWeight="bold"
+                        sx={{ lineHeight: 1, color: 'text.secondary' }}
+                      >
+                        {sc.label}
+                      </Typography>
+                      <Typography
+                        variant="h4"
+                        fontWeight="bold"
+                        sx={{ lineHeight: 1.1 }}
+                      >
+                        {val}
+                      </Typography>
+                    </Box>
+                  </Box>
+                  <Box sx={{ flex: 1, px: 1.5, py: 0.75 }}>
+                    {statSkills.length === 0 ? (
                       <Typography
                         variant="body2"
                         sx={{
-                          flex: 1,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
+                          color: 'text.disabled',
+                          textAlign: 'center',
+                          py: 1,
                         }}
                       >
-                        {sk.name}
+                        No skills
                       </Typography>
-                      <Box sx={{ display: 'flex', gap: 0.35 }}>
-                        {weekDates.map((date) => (
-                          <Button
-                            key={date}
-                            size="small"
-                            variant={
-                              isLogged(sk.id, date) ? 'contained' : 'outlined'
-                            }
-                            onClick={() => handleToggle(sk.id, date)}
+                    ) : (
+                      statSkills.map((sk) => {
+                        const logged = isLogged(sk.id, selectedDate);
+                        const frozen = isFrozen(sk.id, selectedDate);
+                        return (
+                          <Box
+                            key={sk.id}
                             sx={{
-                              minWidth: 26,
-                              height: 26,
-                              p: 0,
-                              fontSize: '0.65rem',
-                              backgroundColor: isLogged(sk.id, date)
-                                ? sc.color
-                                : undefined,
-                              borderColor: sc.color,
-                              '&:hover': {
-                                backgroundColor: isLogged(sk.id, date)
-                                  ? sc.color
-                                  : `${sc.color}22`,
-                              },
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 0.6,
+                              py: 0.5,
                             }}
                           >
-                            {DAYS[weekDates.indexOf(date)].charAt(0)}
-                          </Button>
-                        ))}
-                      </Box>
-                      <IconButton
-                        size="small"
-                        onClick={() => {
-                          setSkillDialog({ open: true, edit: sk });
-                          setSkillForm({
-                            stat_name: sk.stat_name,
-                            name: sk.name,
-                            difficulty: sk.difficulty,
-                          });
-                        }}
-                        sx={{ p: 0.25 }}
-                      >
-                        <EditIcon sx={{ fontSize: 14 }} />
-                      </IconButton>
-                      <IconButton
-                        size="small"
-                        onClick={() => handleDeleteSkill(sk.id)}
-                        sx={{ p: 0.25 }}
-                      >
-                        <DeleteIcon sx={{ fontSize: 14 }} />
-                      </IconButton>
-                    </Box>
-                  ))
-                )}
-              </Box>
-            </Card>
-          );
-        })}
+                            <Chip
+                              label={`+${sk.difficulty}`}
+                              size="small"
+                              color={
+                                sk.difficulty === 3
+                                  ? 'error'
+                                  : sk.difficulty === 2
+                                    ? 'warning'
+                                    : 'success'
+                              }
+                              sx={{ minWidth: 32, fontWeight: 'bold' }}
+                            />
+                            <Box
+                              onClick={() =>
+                                frozen
+                                  ? handleToggleFreeze(sk.id, selectedDate)
+                                  : handleToggle(sk.id, selectedDate)
+                              }
+                              title={
+                                frozen
+                                  ? 'Streak frozen for this day — click to unfreeze'
+                                  : logged
+                                    ? 'Mark as not done'
+                                    : 'Mark as done'
+                              }
+                              sx={{
+                                width: 20,
+                                height: 20,
+                                flexShrink: 0,
+                                borderRadius: '50%',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                border: `2px solid ${
+                                  frozen ? FREEZE_COLOR : sc.color
+                                }`,
+                                backgroundColor: logged
+                                  ? sc.color
+                                  : frozen
+                                    ? alpha(FREEZE_COLOR, 0.25)
+                                    : 'transparent',
+                              }}
+                            >
+                              {logged && (
+                                <CheckIcon
+                                  sx={{ fontSize: 14, color: '#fff' }}
+                                />
+                              )}
+                              {!logged && frozen && (
+                                <Typography sx={{ fontSize: '0.6rem' }}>
+                                  ❄
+                                </Typography>
+                              )}
+                            </Box>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                flex: 1,
+                                minWidth: 0,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {sk.name}
+                            </Typography>
+                            {sk.current_streak > 0 && (
+                              <Chip
+                                label={`🔥${sk.current_streak}`}
+                                size="small"
+                                sx={{
+                                  height: 18,
+                                  fontSize: '0.6rem',
+                                  '& .MuiChip-label': { px: 0.6 },
+                                }}
+                              />
+                            )}
+                            {!logged && (
+                              <IconButton
+                                size="small"
+                                onClick={() =>
+                                  handleToggleFreeze(sk.id, selectedDate)
+                                }
+                                title={
+                                  frozen
+                                    ? 'Remove freeze for this day'
+                                    : "Freeze this day's streak (once/week)"
+                                }
+                                sx={{ p: 0.25 }}
+                              >
+                                <AcUnitIcon
+                                  sx={{
+                                    fontSize: 14,
+                                    color: frozen ? FREEZE_COLOR : undefined,
+                                  }}
+                                />
+                              </IconButton>
+                            )}
+                            <IconButton
+                              size="small"
+                              onClick={() => {
+                                setSkillDialog({ open: true, edit: sk });
+                                setSkillForm({
+                                  stat_name: sk.stat_name,
+                                  name: sk.name,
+                                  difficulty: sk.difficulty,
+                                });
+                              }}
+                              sx={{ p: 0.25 }}
+                            >
+                              <EditIcon sx={{ fontSize: 14 }} />
+                            </IconButton>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleDeleteSkill(sk.id)}
+                              sx={{ p: 0.25 }}
+                            >
+                              <DeleteIcon sx={{ fontSize: 14 }} />
+                            </IconButton>
+                          </Box>
+                        );
+                      })
+                    )}
+                  </Box>
+                </Card>
+              );
+            })}
+          </Box>
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 1 }}>
