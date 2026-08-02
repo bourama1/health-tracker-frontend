@@ -55,6 +55,25 @@ import {
 import ExerciseLibrary from './ExerciseLibrary';
 import AiInsights from './AiInsights';
 
+// Builds a single readable summary of an exercise's prescription, e.g.
+// "4 x 6-8 reps · RPE 8 · Rest 180s · Tempo 3-1-1-0". Used anywhere a
+// workout day is previewed so the same fields show consistently.
+function formatExercisePrescription(ex) {
+  const parts = [];
+  const sets = ex.sets ?? ex.default_sets;
+  const repsLabel =
+    ex.reps_min || ex.reps_max
+      ? `${ex.reps_min ?? '?'}${ex.reps_max ? `-${ex.reps_max}` : ''}`
+      : ex.reps ?? ex.default_reps;
+  if (sets && repsLabel) parts.push(`${sets} x ${repsLabel} reps`);
+  else if (sets) parts.push(`${sets} sets`);
+  else if (repsLabel) parts.push(`${repsLabel} reps`);
+  if (ex.target_rpe) parts.push(`RPE ${ex.target_rpe}`);
+  if (ex.rest_seconds) parts.push(`Rest ${ex.rest_seconds}s`);
+  if (ex.tempo) parts.push(`Tempo ${ex.tempo}`);
+  return parts.join(' \u00b7 ');
+}
+
 const DAYS_OF_WEEK = [
   'Monday',
   'Tuesday',
@@ -2354,21 +2373,53 @@ export default function Workouts({
                         </Box>
 
                         <Box sx={{ mt: 1 }}>
-                          {day.exercises?.slice(0, 3).map((ex, i) => (
-                            <Chip
-                              key={i}
-                              label={ex.name}
-                              size="small"
-                              sx={{ mr: 0.3, mb: 0.3, fontSize: '0.65rem' }}
-                            />
-                          ))}
-                          {(day.exercises?.length ?? 0) > 3 && (
-                            <Chip
-                              label={`+${day.exercises.length - 3}`}
-                              size="small"
-                              sx={{ fontSize: '0.65rem' }}
-                            />
-                          )}
+                          {day.exercises?.map((ex, i) => {
+                            const spec = formatExercisePrescription(ex);
+                            return (
+                              <Box
+                                key={i}
+                                sx={{
+                                  py: 0.4,
+                                  borderBottom:
+                                    i < day.exercises.length - 1
+                                      ? '1px solid'
+                                      : 'none',
+                                  borderColor: 'divider',
+                                }}
+                              >
+                                <Typography variant="body2" fontWeight={600}>
+                                  {ex.name}
+                                </Typography>
+                                {spec && (
+                                  <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                    display="block"
+                                  >
+                                    {spec}
+                                  </Typography>
+                                )}
+                                {ex.notes && (
+                                  <Tooltip title={ex.notes}>
+                                    <Typography
+                                      variant="caption"
+                                      color="text.secondary"
+                                      display="block"
+                                      sx={{
+                                        fontStyle: 'italic',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        maxWidth: '100%',
+                                      }}
+                                    >
+                                      {ex.notes}
+                                    </Typography>
+                                  </Tooltip>
+                                )}
+                              </Box>
+                            );
+                          })}
                         </Box>
                       </Paper>
                     </Grid>

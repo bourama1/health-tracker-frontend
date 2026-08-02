@@ -27,9 +27,12 @@ import {
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
+import EditIcon from '@mui/icons-material/Edit';
+import AddIcon from '@mui/icons-material/Add';
 import Body from '../vendor/body-highlighter';
 import axios from '../api';
 import { BODY_MAP_MAPPING } from '../constants/muscles';
+import CreateExerciseDialog from './CreateExerciseDialog';
 
 // ─── Muscle chip colours ─────────────────────────────────────────────────────
 
@@ -223,7 +226,7 @@ const LEVEL_COLOR = {
 
 // ─── Exercise Detail Dialog ──────────────────────────────────────────────────
 
-function ExerciseDetail({ exerciseId, open, onClose, onAddToDay }) {
+function ExerciseDetail({ exerciseId, open, onClose, onAddToDay, onDelete }) {
   const [ex, setEx] = useState(null);
   useEffect(() => {
     if (!open || !exerciseId) return;
@@ -384,6 +387,18 @@ function ExerciseDetail({ exerciseId, open, onClose, onAddToDay }) {
           </DialogContent>
           {onAddToDay && (
             <DialogActions>
+              {ex.id?.startsWith('custom-') && onDelete && (
+                <Button
+                  color="error"
+                  onClick={() => {
+                    onDelete(ex);
+                    onClose();
+                  }}
+                  sx={{ mr: 'auto' }}
+                >
+                  Delete
+                </Button>
+              )}
               <Button
                 onClick={() => {
                   onAddToDay(ex);
@@ -398,6 +413,18 @@ function ExerciseDetail({ exerciseId, open, onClose, onAddToDay }) {
           )}
           {!onAddToDay && (
             <DialogActions>
+              {ex.id?.startsWith('custom-') && onDelete && (
+                <Button
+                  color="error"
+                  onClick={() => {
+                    onDelete(ex);
+                    onClose();
+                  }}
+                  sx={{ mr: 'auto' }}
+                >
+                  Delete
+                </Button>
+              )}
               <Button onClick={onClose}>Close</Button>
             </DialogActions>
           )}
@@ -409,7 +436,7 @@ function ExerciseDetail({ exerciseId, open, onClose, onAddToDay }) {
 
 // ─── Exercise Card ────────────────────────────────────────────────────────────
 
-function ExerciseCard({ exercise, onClick, onAdd, showAdd }) {
+function ExerciseCard({ exercise, onClick, onAdd, showAdd, onEdit }) {
   const primaryMuscles = (exercise.primary_muscles || '')
     .split(',')
     .map((m) => m.trim())
@@ -418,6 +445,7 @@ function ExerciseCard({ exercise, onClick, onAdd, showAdd }) {
     .split(',')
     .map((m) => m.trim())
     .filter(Boolean);
+  const isCustom = exercise.id?.startsWith('custom-');
 
   return (
     <Paper
@@ -448,6 +476,20 @@ function ExerciseCard({ exercise, onClick, onAdd, showAdd }) {
         >
           {exercise.name}
         </Typography>
+        {isCustom && onEdit && (
+          <Tooltip title="Edit custom exercise">
+            <IconButton
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(exercise);
+              }}
+              sx={{ p: 0.3, mr: 0.3 }}
+            >
+              <EditIcon sx={{ fontSize: 15 }} />
+            </IconButton>
+          </Tooltip>
+        )}
         {exercise.level && (
           <Chip
             label={exercise.level}
@@ -531,13 +573,20 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 48;
 
-  // Fetch filter options once
-  useEffect(() => {
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editingExercise, setEditingExercise] = useState(null);
+
+  const fetchFilters = useCallback(() => {
     axios
       .get('/api/workouts/exercises/filters')
       .then((r) => setFilters(r.data))
       .catch(console.error);
   }, []);
+
+  // Fetch filter options once
+  useEffect(() => {
+    fetchFilters();
+  }, [fetchFilters]);
 
   const fetchExercises = useCallback(async () => {
     setLoading(true);
@@ -559,6 +608,22 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
     const timer = setTimeout(fetchExercises, 300);
     return () => clearTimeout(timer);
   }, [fetchExercises]);
+
+  const handleSaved = () => {
+    fetchExercises();
+    fetchFilters();
+    setEditingExercise(null);
+  };
+
+  const handleDelete = async (ex) => {
+    if (!window.confirm(`Delete "${ex.name}"? This can't be undone.`)) return;
+    try {
+      await axios.delete(`/api/workouts/exercises/${ex.id}`);
+      fetchExercises();
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to delete exercise');
+    }
+  };
 
   const setFilter = (key, val) =>
     setActiveFilters((prev) => ({
@@ -616,6 +681,19 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
             ),
           }}
         />
+
+        <Button
+          variant="contained"
+          size="small"
+          startIcon={<AddIcon />}
+          onClick={() => {
+            setEditingExercise(null);
+            setCreateDialogOpen(true);
+          }}
+          sx={{ flexShrink: 0 }}
+        >
+          Add Exercise
+        </Button>
 
         {[
           { key: 'muscle', label: 'Muscle', options: filters.muscles },
@@ -719,6 +797,10 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
                 onClick={() => setDetailId(ex.id)}
                 onAdd={onAddExercise}
                 showAdd={showAdd}
+                onEdit={(exToEdit) => {
+                  setEditingExercise(exToEdit);
+                  setCreateDialogOpen(true);
+                }}
               />
             </Grid>
           ))}
@@ -737,6 +819,19 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
               }
             : null
         }
+        onDelete={handleDelete}
+      />
+
+      {/* Create / edit custom exercise */}
+      <CreateExerciseDialog
+        open={createDialogOpen}
+        onClose={() => {
+          setCreateDialogOpen(false);
+          setEditingExercise(null);
+        }}
+        onSaved={handleSaved}
+        filters={filters}
+        exercise={editingExercise}
       />
     </Box>
   );
