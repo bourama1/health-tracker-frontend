@@ -34,6 +34,7 @@ import StarIcon from '@mui/icons-material/Star';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import axios from '../api';
+import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 
 const STAT_CONFIG = [
@@ -64,6 +65,7 @@ const defaultForm = {
 export default function TodoList() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState('active');
   const [dialog, setDialog] = useState({ open: false, edit: null });
   const [form, setForm] = useState({ ...defaultForm });
@@ -90,8 +92,9 @@ export default function TodoList() {
         );
       }
       setTasks(data);
-    } catch (err) {
-      showSnackbar('Failed to load tasks', 'error');
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -393,7 +396,7 @@ export default function TodoList() {
               />
             )}
 
-            {task.completed && task.completed_date && (
+            {!!task.completed && task.completed_date && (
               <Typography variant="caption" color="text.secondary">
                 Done {task.completed_date}
               </Typography>
@@ -465,7 +468,9 @@ export default function TodoList() {
       </Tabs>
 
       <Box sx={{ flex: 1, overflow: 'auto' }}>
-        {tasks.length === 0 ? (
+        {loadFailed ? (
+          <LoadError what="tasks" onRetry={fetchTasks} />
+        ) : tasks.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 6 }}>
             <AssignmentIcon
               sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }}

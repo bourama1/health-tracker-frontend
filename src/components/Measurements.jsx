@@ -11,6 +11,7 @@ import {
   Snackbar,
 } from '@mui/material';
 import axios from '../api';
+import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 import AiInsights from './AiInsights';
 import { MEASUREMENT_METRICS } from '../utils/metrics';
@@ -19,7 +20,7 @@ import { MetricOverview, MetricTable, MetricTrend } from './MetricStats';
 export default function Measurements() {
   const [measurements, setMeasurements] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedMeasurement, setSelectedMeasurement] = useState('bodyweight');
   const [formData, setFormData] = useState({
     date: toDateStr(new Date()),
@@ -46,10 +47,11 @@ export default function Measurements() {
     try {
       const response = await axios.get('/api/measurements');
       setMeasurements(response.data);
+      setLoadFailed(false);
       setLoading(false);
     } catch (err) {
       console.error('Error fetching measurements:', err);
-      setError('Failed to load measurements');
+      setLoadFailed(true);
       setLoading(false);
     }
   }, []);
@@ -151,10 +153,8 @@ export default function Measurements() {
         Body Measurements
       </Typography>
 
-      {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {error}
-        </Alert>
+      {loadFailed && (
+        <LoadError what="measurements" onRetry={fetchMeasurements} />
       )}
 
       {/* ── Top row: form left, big chart right ─────────────────────── */}

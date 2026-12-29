@@ -55,7 +55,9 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('Dashboard');
-  const [mode, setMode] = useState('dark');
+  const [mode, setMode] = useState(
+    () => localStorage.getItem('color_mode') || 'dark'
+  );
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [user, setUser] = useState(null);
@@ -130,7 +132,9 @@ export default function App() {
   );
 
   const toggleColorMode = () => {
-    setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
+    const next = mode === 'light' ? 'dark' : 'light';
+    setMode(next);
+    localStorage.setItem('color_mode', next);
   };
 
   const handleNavigate = (tab, params = {}) => {
@@ -165,6 +169,7 @@ export default function App() {
       case 'Workouts':
         return (
           <Workouts
+            draftKey={`workout_draft_${user?.id}`}
             activeDay={activeWorkoutDay}
             onActiveDayChange={setActiveWorkoutDay}
           />
@@ -232,7 +237,7 @@ export default function App() {
   if (!isAuthenticated) {
     return (
       <ThemeProvider theme={theme}>
-        <CssBaseline />
+        <CssBaseline enableColorScheme />
         <Box
           sx={{
             display: 'flex',
@@ -289,7 +294,7 @@ export default function App() {
   return (
     <ThemeProvider theme={theme}>
       <Box sx={{ display: 'flex', height: '100vh' }}>
-        <CssBaseline />
+        <CssBaseline enableColorScheme />
         <AppBar
           position="fixed"
           sx={{

@@ -13,6 +13,7 @@ import {
   Typography,
 } from '@mui/material';
 import axios from '../api';
+import LoadError from './LoadError';
 import useSyncSettings from '../utils/useSyncSettings';
 
 function Source({ title, connected, children }) {
@@ -28,7 +29,7 @@ function Source({ title, connected, children }) {
 }
 
 export default function Connections() {
-  const [settings, setSettings] = useSyncSettings();
+  const [settings, setSettings, loadFailed, reload] = useSyncSettings();
   const [garminKey, setGarminKey] = useState('');
   const [mfpUsername, setMfpUsername] = useState(null); // null = not edited
   const [saving, setSaving] = useState(false);
@@ -72,6 +73,7 @@ export default function Connections() {
     }
   };
 
+  if (loadFailed) return <LoadError what="connections" onRetry={reload} />;
   if (!settings) return <CircularProgress />;
 
   return (

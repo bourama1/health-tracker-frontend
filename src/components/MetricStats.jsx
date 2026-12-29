@@ -263,7 +263,7 @@ export function MetricTable({ rows, metrics, onDelete }) {
     <TableContainer
       component={Paper}
       variant="outlined"
-      sx={{ mt: 3, maxHeight: 600 }}
+      sx={{ mt: 3, maxHeight: 600, flexShrink: 0 }}
     >
       <Table size="small" stickyHeader>
         <TableHead>

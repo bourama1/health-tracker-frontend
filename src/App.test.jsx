@@ -47,3 +47,18 @@ test('navigates to different tabs', async () => {
   fireEvent.click(sleepTab);
   expect(await screen.findByText(/Sleep Analysis/i)).toBeInTheDocument();
 });
+
+test('remembers the theme', async () => {
+  api.get.mockImplementation((url) =>
+    Promise.resolve({
+      data: url === '/api/auth/status' ? { authenticated: true } : [],
+    })
+  );
+  const first = render(<App />);
+  fireEvent.click(
+    (await screen.findByTestId('Brightness7Icon')).closest('button')
+  );
+  first.unmount();
+  render(<App />);
+  expect(await screen.findByTestId('Brightness4Icon')).toBeInTheDocument();
+});

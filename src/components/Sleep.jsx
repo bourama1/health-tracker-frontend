@@ -18,6 +18,7 @@ import {
 import SyncIcon from '@mui/icons-material/Sync';
 
 import axios from '../api';
+import LoadError from './LoadError';
 import useSyncSettings from '../utils/useSyncSettings';
 import { toDateStr } from '../utils/date';
 import AiInsights from './AiInsights';
@@ -38,6 +39,7 @@ const hmToMinutes = (hm) => {
 export default function Sleep() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedStat, setSelectedStat] = useState('rhr');
   const [formData, setFormData] = useState({
     date: toDateStr(new Date()),
@@ -76,9 +78,11 @@ export default function Sleep() {
         (a, b) => new Date(a.date) - new Date(b.date)
       );
       setHistory(sortedData.map(withTotalSleep));
+      setLoadFailed(false);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching sleep data:', error);
+      setLoadFailed(true);
       setLoading(false);
     }
   }, []);
@@ -247,7 +251,10 @@ export default function Sleep() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 1,
           mb: 2,
+          pt: 1, // room for the field label
           flexShrink: 0,
         }}
       >
@@ -314,6 +321,8 @@ export default function Sleep() {
           )}
         </Box>
       </Box>
+
+      {loadFailed && <LoadError what="sleep" onRetry={fetchHistory} />}
 
       {/* ── Top row: form left, chart right, same height ── */}
       <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>

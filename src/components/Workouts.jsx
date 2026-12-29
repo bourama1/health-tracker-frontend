@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { alpha } from '@mui/material/styles';
 import {
+  Alert,
   Box,
   Button,
   Typography,
@@ -41,7 +42,9 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import LibraryAddIcon from '@mui/icons-material/LibraryAdd';
 import SaveIcon from '@mui/icons-material/Save';
 import axios from '../api';
+import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
+import { clearDraft, loadDraft, saveDraft } from '../utils/workoutDraft';
 import { splitNotes, summarizeExercises } from '../utils/workoutSummary';
 import { addTrendline, calcDomain, formatDateTick } from '../utils/chartUtils';
 import {
@@ -859,9 +862,20 @@ function PlanBuilder({ onSaved, onCancel, planToEdit }) {
 
 // ─── Active Workout ───────────────────────────────────────────────────────────
 
-function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
-  const [localExercises, setLocalExercises] = useState(day?.exercises || []);
+function ActiveWorkout({
+  day,
+  draft, // set when an unfinished workout is continued
+  draftKey,
+  onSaved,
+  onCancel,
+  plans,
+  onFetchPlans,
+}) {
+  const [localExercises, setLocalExercises] = useState(
+    draft?.localExercises || day?.exercises || []
+  );
   const [logs, setLogs] = useState(() => {
+    if (draft) return draft.logs;
     const init = {};
     if (day?.exercises) {
       day.exercises.forEach((ex) => {
@@ -880,7 +894,7 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
   });
   const [prevSession, setPrevSession] = useState(null);
   const [restTimer, setRestTimer] = useState(null);
-  const [sessionNotes, setSessionNotes] = useState('');
+  const [sessionNotes, setSessionNotes] = useState(draft?.sessionNotes || '');
   const [progressEx, setProgressEx] = useState(null);
   const [suggestions, setSuggestions] = useState({});
   const [templateUpdate, setTemplateUpdate] = useState(null);
@@ -890,10 +904,52 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
   const [saveAsMode, setSaveAsMode] = useState('new'); // 'new' or 'existing'
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [newDayName, setNewDayName] = useState('Day 1');
-  const [sessionName, setSessionName] = useState(day?.name || '');
-  const [selectedDate, setSelectedDate] = useState(
-    day?.selectedDate || toDateStr(new Date())
+  const [sessionName, setSessionName] = useState(
+    draft?.sessionName ?? day?.name ?? ''
   );
+  const [selectedDate, setSelectedDate] = useState(
+    draft?.selectedDate || day?.selectedDate || toDateStr(new Date())
+  );
+
+  const [start] = useState({ localExercises, logs, sessionName, selectedDate });
+  const changed =
+    !!draft ||
+    localExercises !== start.localExercises ||
+    logs !== start.logs ||
+    sessionName !== start.sessionName ||
+    selectedDate !== start.selectedDate ||
+    sessionNotes !== (prevSession?.notes || '');
+
+  useEffect(() => {
+    if (!changed) return;
+    saveDraft(draftKey, {
+      day,
+      localExercises,
+      logs,
+      sessionNotes,
+      sessionName,
+      selectedDate,
+    });
+  }, [
+    changed,
+    draftKey,
+    day,
+    localExercises,
+    logs,
+    sessionNotes,
+    sessionName,
+    selectedDate,
+  ]);
+
+  const handleCancel = () => {
+    if (
+      changed &&
+      !window.confirm('Discard this workout? What you entered will be lost.')
+    )
+      return;
+    clearDraft(draftKey);
+    onCancel();
+  };
 
   useEffect(() => {
     if (day?.id) {
@@ -901,13 +957,13 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
         .get(`/api/workouts/sessions/last-for-day/${day.id}`)
         .then((r) => {
           setPrevSession(r.data);
-          if (r.data?.notes) {
-            setSessionNotes(r.data.notes);
+          if (r.data?.notes && !draft) {
+            setSessionNotes((typed) => typed || r.data.notes);
           }
         })
         .catch(() => {});
     }
-  }, [day?.id]);
+  }, [day?.id, draft]);
 
   useEffect(() => {
     localExercises.forEach((ex) => {
@@ -1094,6 +1150,7 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
         notes: sessionNotes || null,
         logs: flatLogs,
       });
+      clearDraft(draftKey);
 
       if (!day?.id) {
         // Ad-hoc workout, ask to save as template
@@ -1462,7 +1519,9 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
                               sx={{ color: prevTextColor }}
                             >
                               {p
-                                ? `${p.weight ?? '—'}kg × ${p.reps ?? '—'}`
+                                ? p.weight
+                                  ? `${p.weight}kg × ${p.reps ?? '—'}`
+                                  : `${p.reps ?? '—'} reps`
                                 : '—'}
                             </Typography>
                           </TableCell>
@@ -1656,7 +1715,7 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
         >
           Finish Workout
         </Button>
-        <Button variant="text" size="large" onClick={onCancel}>
+        <Button variant="text" size="large" onClick={handleCancel}>
           Cancel
         </Button>
       </Box>
@@ -1787,12 +1846,19 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
 }
 function StatsPanel() {
   const [stats, setStats] = useState(null);
-  useEffect(() => {
+  const [loadFailed, setLoadFailed] = useState(false);
+  const fetchStats = useCallback(() => {
+    setLoadFailed(false);
     axios
       .get('/api/workouts/stats')
       .then((r) => setStats(r.data))
-      .catch(() => {});
+      .catch(() => setLoadFailed(true));
   }, []);
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
+
+  if (loadFailed) return <LoadError what="stats" onRetry={fetchStats} />;
 
   if (!stats)
     return <Typography color="text.secondary">Loading stats…</Typography>;
@@ -1839,7 +1905,8 @@ function StatsPanel() {
             >
               <Typography variant="body2">{pr.name}</Typography>
               <Typography variant="body2" color="primary">
-                {pr.weight} kg × {pr.reps} reps
+                {pr.weight ? `${pr.weight} kg × ` : ''}
+                {pr.reps} reps
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 {pr.date}
@@ -1891,14 +1958,18 @@ function StatsPanel() {
 
 function HistoryPanel() {
   const [history, setHistory] = useState([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [progressEx, setProgressEx] = useState(null);
   const [editing, setEditing] = useState(null);
 
   const fetchHistory = useCallback(() => {
     axios
       .get('/api/workouts/sessions?limit=30')
-      .then((r) => setHistory(r.data))
-      .catch(() => {});
+      .then((r) => {
+        setHistory(r.data);
+        setLoadFailed(false);
+      })
+      .catch(() => setLoadFailed(true));
   }, []);
 
   useEffect(() => {
@@ -1910,7 +1981,10 @@ function HistoryPanel() {
       <Typography variant="h6" gutterBottom>
         Workout History
       </Typography>
-      {history.length === 0 && (
+      {loadFailed && (
+        <LoadError what="workout history" onRetry={fetchHistory} />
+      )}
+      {!loadFailed && history.length === 0 && (
         <Typography color="text.secondary">No sessions yet.</Typography>
       )}
       {history.map((session) => {
@@ -2085,9 +2159,13 @@ function HistoryPanel() {
 export default function Workouts({
   activeDay: propActiveDay,
   onActiveDayChange,
+  draftKey = 'workout_draft',
 }) {
   const [tab, setTab] = useState(0);
   const [plans, setPlans] = useState([]);
+  const [plansFailed, setPlansFailed] = useState(false);
+  const [draft, setDraft] = useState(() => loadDraft(draftKey));
+  const [resuming, setResuming] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [activeDay, setActiveDay] = useState(propActiveDay || null);
   const [planToEdit, setPlanToEdit] = useState(null);
@@ -2108,10 +2186,13 @@ export default function Workouts({
   };
 
   const fetchPlans = useCallback(async () => {
-    const r = await axios
-      .get('/api/workouts/plans')
-      .catch(() => ({ data: [] }));
-    setPlans(r.data);
+    try {
+      const r = await axios.get('/api/workouts/plans');
+      setPlans(r.data);
+      setPlansFailed(false);
+    } catch {
+      setPlansFailed(true);
+    }
   }, []);
 
   const fetchTrainedMuscles = useCallback(async () => {
@@ -2128,20 +2209,67 @@ export default function Workouts({
 
   const handleDeletePlan = async (planId) => {
     if (!window.confirm('Delete this plan?')) return;
-    await axios.delete(`/api/workouts/plans/${planId}`).catch(() => {});
+    try {
+      await axios.delete(`/api/workouts/plans/${planId}`);
+    } catch {
+      alert('Failed to delete the plan');
+      return;
+    }
     fetchPlans();
     if (selectedPlan?.id === planId) setSelectedPlan(null);
   };
+
+  const continueDraft = () => {
+    setResuming(true);
+    handleActiveDayChange(draft.day);
+  };
+
+  const discardDraft = () => {
+    if (!window.confirm('Discard the unfinished workout?')) return;
+    clearDraft(draftKey);
+    setDraft(null);
+  };
+
+  const closeWorkout = () => {
+    setDraft(null);
+    setResuming(false);
+    handleActiveDayChange(null);
+  };
+
+  const draftPrompt = draft && !resuming && (
+    <Alert severity="info" sx={{ mb: 2, flexShrink: 0 }}>
+      You have an unfinished workout: {draft.sessionName || 'Workout'},{' '}
+      {draft.selectedDate}.
+      {activeDay && ' Continue or discard it before you start another one.'}
+      <Box sx={{ mt: 1, display: 'flex', gap: 1 }}>
+        <Button size="small" variant="contained" onClick={continueDraft}>
+          Continue
+        </Button>
+        <Button size="small" color="error" onClick={discardDraft}>
+          Discard
+        </Button>
+        {activeDay && (
+          <Button size="small" onClick={() => handleActiveDayChange(null)}>
+            Back
+          </Button>
+        )}
+      </Box>
+    </Alert>
+  );
+
+  if (activeDay && draftPrompt) return draftPrompt;
 
   if (activeDay) {
     return (
       <ActiveWorkout
         day={activeDay}
+        draft={resuming ? draft : null}
+        draftKey={draftKey}
         onSaved={() => {
-          handleActiveDayChange(null);
+          closeWorkout();
           setTab(1);
         }}
-        onCancel={() => handleActiveDayChange(null)}
+        onCancel={closeWorkout}
         plans={plans}
         onFetchPlans={fetchPlans}
       />
@@ -2189,6 +2317,8 @@ export default function Workouts({
         </Button>
       </Box>
 
+      {draftPrompt}
+
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
         <Tab label="Start Workout" />
         <Tab label="History" />
@@ -2218,7 +2348,8 @@ export default function Workouts({
                   Empty Workout
                 </Button>
               </Box>
-              {plans.length === 0 && (
+              {plansFailed && <LoadError what="plans" onRetry={fetchPlans} />}
+              {!plansFailed && plans.length === 0 && (
                 <Typography color="text.secondary">
                   No plans yet. Create one to get started.
                 </Typography>

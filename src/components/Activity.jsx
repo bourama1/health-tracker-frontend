@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Alert, Box, CircularProgress, Paper, Typography } from '@mui/material';
+import { useCallback, useEffect, useState } from 'react';
+import { Box, CircularProgress, Paper, Typography } from '@mui/material';
 import axios from '../api';
+import LoadError from './LoadError';
 import { ACTIVITY_METRICS } from '../utils/metrics';
 import { MetricOverview, MetricTable, MetricTrend } from './MetricStats';
 
@@ -9,14 +10,19 @@ export default function Activity() {
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState('steps');
 
-  useEffect(() => {
+  const fetchRows = useCallback(() => {
+    setError(false);
     axios
       .get('/api/activity')
       .then((res) => setRows(res.data))
       .catch(() => setError(true));
   }, []);
 
-  if (error) return <Alert severity="error">Failed to load activity</Alert>;
+  useEffect(() => {
+    fetchRows();
+  }, [fetchRows]);
+
+  if (error) return <LoadError what="activity" onRetry={fetchRows} />;
   if (!rows) return <CircularProgress />;
 
   return (
