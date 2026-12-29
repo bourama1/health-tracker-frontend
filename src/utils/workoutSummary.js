@@ -31,6 +31,27 @@ export const summarizeExercises = (logs) => {
   });
 };
 
+/**
+ * Sets start from the weight of the same set last time. An extra set takes the
+ * weight of the set before it.
+ */
+export const withLastWeights = (logs, exercises, lastLogs) => {
+  const filled = { ...logs };
+  for (const { exercise_id: id, exercise_type: type } of exercises) {
+    if (type === 'bodyweight' || type === 'cardio' || !logs[id]) continue;
+    const last = lastLogs
+      .filter((l) => l.exercise_id === id && l.weight)
+      .sort((a, b) => a.set_number - b.set_number);
+    if (!last.length) continue;
+    filled[id] = logs[id].map((set, i) => ({
+      ...set,
+      weight: (last.filter((l) => l.set_number <= i + 1).pop() || last[0])
+        .weight,
+    }));
+  }
+  return filled;
+};
+
 /** Splits the line of figures that the Garmin sync writes from own notes. */
 export const splitNotes = (notes) => {
   const lines = (notes || '').split('\n');

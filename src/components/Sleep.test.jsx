@@ -87,6 +87,7 @@ describe('Sleep Component', () => {
     render(<Sleep />);
     await screen.findByText('2023-10-20');
 
+    fireEvent.click(screen.getByText('Add entry'));
     fireEvent.change(screen.getByLabelText(/Date/i), {
       target: { value: '2023-10-22' },
     });

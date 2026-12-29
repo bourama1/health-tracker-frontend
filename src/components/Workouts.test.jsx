@@ -168,7 +168,12 @@ describe('Workouts Component', () => {
     fireEvent.click(screen.getByText('Empty Workout'));
     fireEvent.click(await screen.findByText(/Add Exercise/i));
     fireEvent.click(await screen.findByText('Add Exercise 1'));
-    fireEvent.change((await screen.findAllByRole('spinbutton'))[0], {
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId('mock-exercise-library')
+      ).not.toBeInTheDocument()
+    );
+    fireEvent.change(screen.getByLabelText('Exercise 1 set 1 kg'), {
       target: { value: '60' },
     });
     fireEvent.click(screen.getByText(/Finish Workout/i));
@@ -376,6 +381,38 @@ describe('Workouts Component', () => {
       expect(localStorage.getItem('workout_draft')).toBeNull()
     );
     second.unmount();
+  });
+
+  test('fills in the last weights, but not over typed ones', async () => {
+    let answer;
+    api.get.mockImplementation((url) => {
+      if (url === '/api/workouts/plans')
+        return Promise.resolve({ data: mockPlans });
+      if (url.includes('/last-for-day/'))
+        return new Promise((resolve) => {
+          answer = () =>
+            resolve({
+              data: {
+                date: '2026-12-20',
+                logs: [{ exercise_id: 'ex1', set_number: 1, weight: 80 }],
+              },
+            });
+        });
+      return Promise.resolve({ data: [] });
+    });
+    window.confirm = jest.fn(() => true);
+    render(<Workouts />);
+    await startDay1();
+    answer();
+    await waitFor(() => expect(weightOfSet1()).toHaveValue(80));
+    fireEvent.click(screen.getByText('Cancel')); // filling in is no change
+    expect(window.confirm).not.toHaveBeenCalled();
+
+    fireEvent.click(await screen.findByText('Day 1'));
+    fireEvent.change(weightOfSet1(), { target: { value: '77' } });
+    answer();
+    expect(await screen.findByText('Prev: 2026-12-20')).toBeInTheDocument();
+    expect(weightOfSet1()).toHaveValue(77);
   });
 
   test('asks before it throws an entered workout away', async () => {

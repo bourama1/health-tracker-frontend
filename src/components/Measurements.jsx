@@ -9,7 +9,12 @@ import {
   CircularProgress,
   Alert,
   Snackbar,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
 import axios from '../api';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
@@ -21,6 +26,7 @@ export default function Measurements() {
   const [measurements, setMeasurements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [selectedMeasurement, setSelectedMeasurement] = useState('bodyweight');
   const [formData, setFormData] = useState({
     date: toDateStr(new Date()),
@@ -114,6 +120,7 @@ export default function Measurements() {
         calf: '',
         thigh: '',
       }));
+      setFormOpen(false);
       showSnackbar('Measurement entry saved!');
     } catch (err) {
       console.error('Error saving measurement:', err);
@@ -149,180 +156,48 @@ export default function Measurements() {
         overflow: 'auto',
       }}
     >
-      <Typography variant="h4" gutterBottom>
-        Body Measurements
-      </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 1,
+          mb: 2,
+        }}
+      >
+        <Typography variant="h4">Body Measurements</Typography>
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
+          // Without the saved data an entry could be overwritten unseen
+          disabled={loadFailed}
+          onClick={() => setFormOpen(true)}
+        >
+          Add entry
+        </Button>
+      </Box>
 
       {loadFailed && (
         <LoadError what="measurements" onRetry={fetchMeasurements} />
       )}
 
-      {/* ── Top row: form left, big chart right ─────────────────────── */}
-      <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
-        <Grid size={{ xs: 12, md: 4 }} sx={{ display: 'flex' }}>
-          <Paper
-            sx={{
-              p: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              width: '100%',
-            }}
-          >
-            <Typography variant="h6" gutterBottom>
-              Add New Entry
-            </Typography>
-            <form
-              onSubmit={handleSubmit}
-              style={{ display: 'flex', flexDirection: 'column', flex: 1 }}
-            >
-              <TextField
-                fullWidth
-                label="Date"
-                name="date"
-                type="date"
-                value={formData.date}
-                onChange={handleInputChange}
-                sx={{ mb: 2 }}
-                InputLabelProps={{ shrink: true }}
-                required
-              />
-              <Grid container spacing={2}>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Weight (kg)"
-                    name="bodyweight"
-                    type="number"
-                    inputProps={{ step: '0.1' }}
-                    value={formData.bodyweight}
-                    onChange={handleInputChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Body Fat (%)"
-                    name="body_fat"
-                    type="number"
-                    inputProps={{ step: '0.1' }}
-                    value={formData.body_fat}
-                    onChange={handleInputChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Chest (cm)"
-                    name="chest"
-                    type="number"
-                    inputProps={{ step: '0.1' }}
-                    value={formData.chest}
-                    onChange={handleInputChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Waist (cm)"
-                    name="waist"
-                    type="number"
-                    inputProps={{ step: '0.1' }}
-                    value={formData.waist}
-                    onChange={handleInputChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Biceps (cm)"
-                    name="biceps"
-                    type="number"
-                    inputProps={{ step: '0.1' }}
-                    value={formData.biceps}
-                    onChange={handleInputChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Forearm (cm)"
-                    name="forearm"
-                    type="number"
-                    inputProps={{ step: '0.1' }}
-                    value={formData.forearm}
-                    onChange={handleInputChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Calf (cm)"
-                    name="calf"
-                    type="number"
-                    inputProps={{ step: '0.1' }}
-                    value={formData.calf}
-                    onChange={handleInputChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Thigh (cm)"
-                    name="thigh"
-                    type="number"
-                    inputProps={{ step: '0.1' }}
-                    value={formData.thigh}
-                    onChange={handleInputChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-              </Grid>
-              <Box sx={{ mt: 'auto' }}>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  fullWidth
-                  color="primary"
-                >
-                  Save Entry
-                </Button>
-              </Box>
-            </form>
-          </Paper>
-        </Grid>
-
-        {/* ── Main chart: full height, right side ── */}
-        <Grid size={{ xs: 12, md: 8 }} sx={{ display: 'flex' }}>
-          <Paper
-            sx={{
-              p: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              width: '100%',
-            }}
-          >
-            <MetricTrend
-              title="Progress Chart"
-              selectLabel="Select Measurement"
-              rows={measurements}
-              metrics={MEASUREMENT_METRICS}
-              selected={selectedMeasurement}
-              onSelect={setSelectedMeasurement}
-            />
-            <AiInsights
-              data={measurements.slice(0, 14)}
-              contextType="measurements"
-            />
-          </Paper>
-        </Grid>
-      </Grid>
+      <Paper sx={{ p: 2 }}>
+        <Box sx={{ height: 400, display: 'flex', flexDirection: 'column' }}>
+          <MetricTrend
+            title="Progress Chart"
+            selectLabel="Select Measurement"
+            rows={measurements}
+            metrics={MEASUREMENT_METRICS}
+            selected={selectedMeasurement}
+            onSelect={setSelectedMeasurement}
+          />
+        </Box>
+        <AiInsights
+          data={measurements.slice(0, 14)}
+          contextType="measurements"
+        />
+      </Paper>
 
       <MetricOverview
         rows={measurements}
@@ -335,6 +210,129 @@ export default function Measurements() {
         metrics={MEASUREMENT_METRICS}
         onDelete={handleDelete}
       />
+
+      <Dialog open={formOpen} onClose={() => setFormOpen(false)} maxWidth="sm">
+        <form onSubmit={handleSubmit}>
+          <DialogTitle>Measurement Entry</DialogTitle>
+          <DialogContent>
+            <TextField
+              fullWidth
+              label="Date"
+              name="date"
+              type="date"
+              value={formData.date}
+              onChange={handleInputChange}
+              sx={{ mt: 1, mb: 2 }}
+              InputLabelProps={{ shrink: true }}
+              required
+            />
+            <Grid container spacing={2}>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Weight (kg)"
+                  name="bodyweight"
+                  type="number"
+                  inputProps={{ step: '0.1' }}
+                  value={formData.bodyweight}
+                  onChange={handleInputChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Body Fat (%)"
+                  name="body_fat"
+                  type="number"
+                  inputProps={{ step: '0.1' }}
+                  value={formData.body_fat}
+                  onChange={handleInputChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Chest (cm)"
+                  name="chest"
+                  type="number"
+                  inputProps={{ step: '0.1' }}
+                  value={formData.chest}
+                  onChange={handleInputChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Waist (cm)"
+                  name="waist"
+                  type="number"
+                  inputProps={{ step: '0.1' }}
+                  value={formData.waist}
+                  onChange={handleInputChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Biceps (cm)"
+                  name="biceps"
+                  type="number"
+                  inputProps={{ step: '0.1' }}
+                  value={formData.biceps}
+                  onChange={handleInputChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Forearm (cm)"
+                  name="forearm"
+                  type="number"
+                  inputProps={{ step: '0.1' }}
+                  value={formData.forearm}
+                  onChange={handleInputChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Calf (cm)"
+                  name="calf"
+                  type="number"
+                  inputProps={{ step: '0.1' }}
+                  value={formData.calf}
+                  onChange={handleInputChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Thigh (cm)"
+                  name="thigh"
+                  type="number"
+                  inputProps={{ step: '0.1' }}
+                  value={formData.thigh}
+                  onChange={handleInputChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+            </Grid>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setFormOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="contained">
+              Save Entry
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
 
       <Snackbar
         open={snackbar.open}

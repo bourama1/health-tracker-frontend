@@ -45,7 +45,11 @@ import axios from '../api';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 import { clearDraft, loadDraft, saveDraft } from '../utils/workoutDraft';
-import { splitNotes, summarizeExercises } from '../utils/workoutSummary';
+import {
+  splitNotes,
+  summarizeExercises,
+  withLastWeights,
+} from '../utils/workoutSummary';
 import { addTrendline, calcDomain, formatDateTick } from '../utils/chartUtils';
 import {
   LineChart,
@@ -862,6 +866,33 @@ function PlanBuilder({ onSaved, onCancel, planToEdit }) {
 
 // ─── Active Workout ───────────────────────────────────────────────────────────
 
+// On a phone every set is a small two-line form instead of a wide table row
+const setTableSx = (theme) => ({
+  [theme.breakpoints.down('sm')]: {
+    display: 'block',
+    '& thead': { display: 'none' },
+    '& tbody': { display: 'block' },
+    '& tr': {
+      display: 'grid',
+      gridTemplateColumns: '32px repeat(3, minmax(0, 1fr)) 30px',
+      gridTemplateAreas:
+        '"set weight reps rpe delete" "prev prev tempo notes notes"',
+      alignItems: 'end',
+      columnGap: 1,
+      rowGap: 0.5,
+      py: 1,
+      borderBottom: `1px solid ${theme.palette.divider}`,
+    },
+    '& td.MuiTableCell-root': { display: 'block', p: 0, border: 0 },
+    '& td[data-label]::before': {
+      content: 'attr(data-label)',
+      display: 'block',
+      fontSize: '0.75rem',
+      color: theme.palette.text.secondary,
+    },
+  },
+});
+
 function ActiveWorkout({
   day,
   draft, // set when an unfinished workout is continued
@@ -911,7 +942,12 @@ function ActiveWorkout({
     draft?.selectedDate || day?.selectedDate || toDateStr(new Date())
   );
 
-  const [start] = useState({ localExercises, logs, sessionName, selectedDate });
+  const [start, setStart] = useState({
+    localExercises,
+    logs,
+    sessionName,
+    selectedDate,
+  });
   const changed =
     !!draft ||
     localExercises !== start.localExercises ||
@@ -957,12 +993,20 @@ function ActiveWorkout({
         .get(`/api/workouts/sessions/last-for-day/${day.id}`)
         .then((r) => {
           setPrevSession(r.data);
-          if (r.data?.notes && !draft) {
+          if (!r.data || draft) return;
+          if (r.data.notes) {
             setSessionNotes((typed) => typed || r.data.notes);
           }
+          const { logs: untouched, localExercises: exercises } = start;
+          const filled = withLastWeights(untouched, exercises, r.data.logs);
+          setStart((s) => ({ ...s, logs: filled }));
+          // Too late for anything the user has already typed
+          setLogs((current) => (current === untouched ? filled : current));
         })
         .catch(() => {});
     }
+    // Only once per workout: `start` changes when the weights arrive
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day?.id, draft]);
 
   useEffect(() => {
@@ -1282,20 +1326,27 @@ function ActiveWorkout({
           gap: 2,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            width: { xs: '100%', sm: 'auto' },
+          }}
+        >
           <TextField
             label="Session Name"
             size="small"
             value={sessionName}
             onChange={(e) => setSessionName(e.target.value)}
-            sx={{ width: 200 }}
+            sx={{ width: { xs: '100%', sm: 200 } }}
           />
           <TextField
             type="date"
             size="small"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            sx={{ width: 150 }}
+            sx={{ width: 150, flexShrink: 0 }}
           />
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -1448,7 +1499,7 @@ function ActiveWorkout({
             </Box>
 
             <TableContainer>
-              <Table size="small">
+              <Table size="small" sx={setTableSx}>
                 <TableHead>
                   <TableRow>
                     <TableCell sx={{ width: 32 }}>Set</TableCell>
@@ -1498,7 +1549,7 @@ function ActiveWorkout({
                           },
                         }}
                       >
-                        <TableCell>
+                        <TableCell sx={{ gridArea: 'set' }}>
                           <Chip
                             label={i + 1}
                             size="small"
@@ -1513,7 +1564,10 @@ function ActiveWorkout({
                         </TableCell>
 
                         {ex.exercise_type !== 'cardio' && (
-                          <TableCell>
+                          <TableCell
+                            data-label="Prev"
+                            sx={{ gridArea: 'prev' }}
+                          >
                             <Typography
                               variant="caption"
                               sx={{ color: prevTextColor }}
@@ -1528,7 +1582,10 @@ function ActiveWorkout({
                         )}
 
                         {ex.exercise_type === 'cardio' && (
-                          <TableCell>
+                          <TableCell
+                            data-label="Time (min : s)"
+                            sx={{ gridArea: '1 / 2 / 2 / 4' }}
+                          >
                             <Box
                               sx={{
                                 display: 'flex',
@@ -1611,6 +1668,7 @@ function ActiveWorkout({
                         {[
                           {
                             field: 'weight',
+                            label: 'kg',
                             show:
                               ex.exercise_type !== 'bodyweight' &&
                               ex.exercise_type !== 'cardio',
@@ -1618,24 +1676,44 @@ function ActiveWorkout({
                           },
                           {
                             field: 'reps',
+                            label: 'Reps',
                             show: ex.exercise_type !== 'cardio',
                             width: 50,
                           },
-                          { field: 'tempo', show: true, width: 60 },
-                          { field: 'rpe', show: true, width: 45 },
-                          { field: 'notes', show: true, width: 120 },
+                          {
+                            field: 'tempo',
+                            label: 'Tempo',
+                            show: true,
+                            width: 60,
+                          },
+                          { field: 'rpe', label: 'RPE', show: true, width: 45 },
+                          {
+                            field: 'notes',
+                            label: 'Note',
+                            show: true,
+                            width: 120,
+                          },
                         ].map(
                           (input) =>
                             input.show && (
-                              <TableCell key={input.field}>
+                              <TableCell
+                                key={input.field}
+                                data-label={input.label}
+                                sx={{ gridArea: input.field }}
+                              >
                                 <TextField
+                                  slotProps={{
+                                    htmlInput: {
+                                      'aria-label': `${ex.name} set ${i + 1} ${input.label}`,
+                                    },
+                                  }}
                                   size="small"
                                   type={
                                     input.field === 'notes' ? 'text' : 'number'
                                   }
                                   variant="standard"
                                   sx={{
-                                    width: input.width,
+                                    width: { xs: '100%', sm: input.width },
                                     '& .MuiInputBase-input': {
                                       color: rowTextColor,
                                       fontWeight: set.completed ? 600 : 400,
@@ -1660,9 +1738,10 @@ function ActiveWorkout({
                             )
                         )}
 
-                        <TableCell>
+                        <TableCell sx={{ gridArea: 'delete' }}>
                           <IconButton
                             size="small"
+                            aria-label={`Remove ${ex.name} set ${i + 1}`}
                             onClick={() => removeSet(ex.exercise_id, i)}
                             sx={{
                               color: set.completed ? 'success.main' : 'inherit',

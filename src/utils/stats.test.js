@@ -6,7 +6,11 @@ import {
   metricsWithData,
   withTotalSleep,
 } from './metrics';
-import { splitNotes, summarizeExercises } from './workoutSummary';
+import {
+  splitNotes,
+  summarizeExercises,
+  withLastWeights,
+} from './workoutSummary';
 
 const find = (metrics, value) => metrics.find((m) => m.value === value);
 
@@ -74,6 +78,27 @@ test('describes each exercise by what it has', () => {
   });
   expect(pullUp).toMatchObject({ best: '9 reps', volume: 0, time: '' });
   expect(cardio).toMatchObject({ best: '', time: '5:05' });
+});
+
+test('starts sets from the last weights', () => {
+  const plan = { bench: [{ weight: 60 }, { weight: 60 }, { weight: 60 }] };
+  const last = (set_number, weight) => ({
+    exercise_id: 'bench',
+    set_number,
+    weight,
+  });
+  const weights = (type, logs) =>
+    withLastWeights(
+      plan,
+      [{ exercise_id: 'bench', exercise_type: type }],
+      logs
+    ).bench.map((s) => s.weight);
+  expect(weights('weighted', [last(1, 80), last(2, 82.5)])).toEqual([
+    80, 82.5, 82.5,
+  ]);
+  expect(weights('weighted', [last(2, 80)])).toEqual([80, 80, 80]);
+  expect(weights('weighted', [last(1, null)])).toEqual([60, 60, 60]);
+  expect(weights('bodyweight', [last(1, 80)])).toEqual([60, 60, 60]);
 });
 
 test('separates the Garmin figures from own notes', () => {

@@ -80,6 +80,7 @@ describe('Measurements Component', () => {
     api.post.mockResolvedValue({ data: { success: true } });
     render(<Measurements />);
 
+    fireEvent.click(await screen.findByText('Add entry'));
     const weightInput = await screen.findByLabelText(/Weight/i);
     const forearmInput = await screen.findByLabelText(/Forearm/i);
     const calfInput = await screen.findByLabelText(/Calf/i);
@@ -107,6 +108,9 @@ describe('Measurements Component', () => {
     expect(
       await screen.findByText('Measurement entry saved!')
     ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/Weight/i)).not.toBeInTheDocument()
+    );
   });
 
   test('renders graph and allows switching measurement type', async () => {
@@ -144,6 +148,7 @@ describe('Measurements Component', () => {
     api.post.mockRejectedValue(new Error('Server Error'));
     render(<Measurements />);
 
+    fireEvent.click(await screen.findByText('Add entry'));
     const weightInput = await screen.findByLabelText(/Weight/i);
     fireEvent.change(weightInput, { target: { value: '82' } });
 
@@ -155,6 +160,7 @@ describe('Measurements Component', () => {
         screen.getByText('Failed to save measurement')
       ).toBeInTheDocument();
     });
+    expect(weightInput).toHaveValue(82); // still open, nothing lost
   });
 
   test('handles entry deletion', async () => {
