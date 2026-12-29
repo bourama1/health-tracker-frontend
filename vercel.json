@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://health-tracker-backend-cenc.onrender.com/api/:path*"
+    }
+  ]
+}
