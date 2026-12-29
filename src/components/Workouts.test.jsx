@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import Workouts from './Workouts';
 import api from '../api';
+import Notices from './Notices';
 
 jest.mock('../api');
 
@@ -83,13 +84,23 @@ describe('Workouts Component', () => {
   });
 
   test('renders workout plans', async () => {
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
     expect(screen.getByText(/Workout Tracking/i)).toBeInTheDocument();
     expect(await screen.findByText('Test Plan')).toBeInTheDocument();
   });
 
   test('creates a new plan using PlanBuilder', async () => {
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
 
     fireEvent.click(screen.getByText(/Create New Plan/i));
 
@@ -117,7 +128,12 @@ describe('Workouts Component', () => {
   });
 
   test('logs a session using ActiveWorkout', async () => {
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
 
     // Wait for plans to load before clicking
     fireEvent.click(await screen.findByText('Test Plan'));
@@ -147,7 +163,12 @@ describe('Workouts Component', () => {
   });
 
   test('saves only the ticked sets once any set is ticked', async () => {
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
     fireEvent.click(await screen.findByText('Test Plan'));
     fireEvent.click(await screen.findByText('Day 1'));
     await screen.findByDisplayValue('Day 1');
@@ -163,7 +184,12 @@ describe('Workouts Component', () => {
 
   test('adds an ad-hoc workout to an existing plan', async () => {
     api.put.mockResolvedValue({ data: {} });
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
     await screen.findByText('Test Plan');
     fireEvent.click(screen.getByText('Empty Workout'));
     fireEvent.click(await screen.findByText(/Add Exercise/i));
@@ -210,7 +236,12 @@ describe('Workouts Component', () => {
       return Promise.resolve({ data: [] });
     });
 
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
 
     fireEvent.click(screen.getByText('Stats'));
 
@@ -243,7 +274,12 @@ describe('Workouts Component', () => {
       return Promise.resolve({ data: [] });
     });
 
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
 
     fireEvent.click(screen.getByText('History'));
 
@@ -281,7 +317,12 @@ describe('Workouts Component', () => {
       })
     );
     api.put.mockResolvedValue({ data: {} });
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
     fireEvent.click(screen.getByText('History'));
     fireEvent.click(await screen.findByText(/2026-12-20/));
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -320,7 +361,12 @@ describe('Workouts Component', () => {
   });
 
   test('WeeklyVolumeSummary calculates set counts correctly', async () => {
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
 
     fireEvent.click(screen.getByText(/Create New Plan/i));
 
@@ -349,7 +395,12 @@ describe('Workouts Component', () => {
         });
       return Promise.resolve({ data: [] });
     });
-    const first = render(<Workouts />);
+    const first = render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
     await startDay1();
     fireEvent.change(weightOfSet1(), { target: { value: '77' } });
     fireEvent.change(screen.getByPlaceholderText('How did it go?'), {
@@ -358,7 +409,12 @@ describe('Workouts Component', () => {
     first.unmount();
 
     // Starting another workout must not overwrite it
-    const second = render(<Workouts activeDay={{ name: 'Other' }} />);
+    const second = render(
+      <>
+        <Notices />
+        <Workouts activeDay={{ name: 'Other' }} />
+      </>
+    );
     expect(await screen.findByText(/before you start another/)).toBeVisible();
     fireEvent.click(screen.getByText('Continue'));
     expect(weightOfSet1()).toHaveValue(77);
@@ -371,9 +427,10 @@ describe('Workouts Component', () => {
     expect(screen.getByDisplayValue('new note')).toBeInTheDocument();
 
     api.post.mockRejectedValueOnce(new Error('offline'));
-    window.alert = jest.fn();
     fireEvent.click(screen.getByText('Finish Workout'));
-    await waitFor(() => expect(window.alert).toHaveBeenCalled());
+    expect(
+      await screen.findByText('Failed to save session')
+    ).toBeInTheDocument();
     expect(localStorage.getItem('workout_draft')).toContain('77');
 
     fireEvent.click(screen.getByText('Finish Workout'));
@@ -400,13 +457,17 @@ describe('Workouts Component', () => {
         });
       return Promise.resolve({ data: [] });
     });
-    window.confirm = jest.fn(() => true);
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
     await startDay1();
     answer();
     await waitFor(() => expect(weightOfSet1()).toHaveValue(80));
     fireEvent.click(screen.getByText('Cancel')); // filling in is no change
-    expect(window.confirm).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Discard this/)).not.toBeInTheDocument();
 
     fireEvent.click(await screen.findByText('Day 1'));
     fireEvent.change(weightOfSet1(), { target: { value: '77' } });
@@ -416,18 +477,26 @@ describe('Workouts Component', () => {
   });
 
   test('asks before it throws an entered workout away', async () => {
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
     await startDay1();
-    window.confirm = jest.fn(() => false);
     fireEvent.click(screen.getByText('Cancel')); // nothing entered: no question
-    expect(window.confirm).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Discard this/)).not.toBeInTheDocument();
 
     fireEvent.click(await screen.findByText('Day 1')); // plan is still open
     fireEvent.change(weightOfSet1(), { target: { value: '77' } });
     fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(await screen.findByText('Keep'));
+    await waitFor(() =>
+      expect(screen.queryByText('Keep')).not.toBeInTheDocument()
+    );
     expect(weightOfSet1()).toHaveValue(77);
-    window.confirm.mockReturnValue(true);
     fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(await screen.findByText('Discard'));
     expect(await screen.findByText('Select Plan')).toBeInTheDocument();
     expect(screen.queryByText(/unfinished workout/)).not.toBeInTheDocument();
   });
@@ -435,7 +504,12 @@ describe('Workouts Component', () => {
   test('says when plans cannot be loaded and tries again', async () => {
     const working = api.get.getMockImplementation();
     api.get.mockImplementation(() => Promise.reject(new Error('down')));
-    render(<Workouts />);
+    render(
+      <>
+        <Notices />
+        <Workouts />
+      </>
+    );
     expect(await screen.findByText('Failed to load plans')).toBeInTheDocument();
     expect(screen.queryByText(/No plans yet/)).not.toBeInTheDocument();
     api.get.mockImplementation(working);

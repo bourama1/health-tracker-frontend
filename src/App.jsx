@@ -48,6 +48,7 @@ import StatBuilder from './components/StatBuilder';
 import TodoList from './components/TodoList';
 import Connections from './components/Connections';
 import Activity from './components/Activity';
+import Notices from './components/Notices';
 
 const drawerWidth = 240;
 const railWidth = 64;
@@ -63,7 +64,7 @@ const menuItems = [
   { text: 'Mental Health', icon: <PsychologyIcon /> },
   { text: 'Nutrition', icon: <RestaurantIcon /> },
   { text: 'Stat Builder', icon: <CasinoIcon /> },
-  { text: 'ToDo', icon: <AssignmentIcon /> },
+  { text: 'Quests', icon: <AssignmentIcon /> },
   { text: 'Connections', icon: <SyncIcon /> },
 ];
 
@@ -221,7 +222,7 @@ export default function App() {
         return <Nutrition />;
       case 'Stat Builder':
         return <StatBuilder />;
-      case 'ToDo':
+      case 'Quests':
         return <TodoList />;
       case 'Activity':
         return <Activity />;
@@ -319,6 +320,7 @@ export default function App() {
         >
           <Toolbar>
             <IconButton
+              aria-label="Menu"
               color="inherit"
               edge="start"
               onClick={handleDrawerToggle}
@@ -354,7 +356,11 @@ export default function App() {
               <Button color="inherit" onClick={handleLogout}>
                 Logout
               </Button>
-              <IconButton onClick={toggleColorMode} color="inherit">
+              <IconButton
+                aria-label={mode === 'dark' ? 'Light theme' : 'Dark theme'}
+                onClick={toggleColorMode}
+                color="inherit"
+              >
                 {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
               </IconButton>
             </Box>
@@ -464,6 +470,7 @@ export default function App() {
           <Toolbar />
           {/* Active Component renders here */}
           <Box sx={{ flex: 1, minHeight: 0 }}>{renderContent()}</Box>
+          <Notices />
         </Box>
       </Box>
     </ThemeProvider>

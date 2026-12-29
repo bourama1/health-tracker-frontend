@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import axios from '../api';
+import { ask } from './Notices';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 import AiInsights from './AiInsights';
@@ -129,7 +130,7 @@ export default function Measurements() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this entry?')) return;
+    if (!(await ask('Are you sure you want to delete this entry?'))) return;
     try {
       await axios.delete(`/api/measurements/${id}`);
       fetchMeasurements();

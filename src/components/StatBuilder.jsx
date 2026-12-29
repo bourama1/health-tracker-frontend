@@ -32,6 +32,9 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import TodayIcon from '@mui/icons-material/Today';
 import axios from '../api';
+import { ask } from './Notices';
+import { asButton } from '../utils/asButton';
+import { formatDateTick } from '../utils/chartUtils';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 
@@ -226,6 +229,7 @@ export default function StatBuilder() {
   };
 
   const handleDeleteSkill = async (id) => {
+    if (!(await ask('Delete this skill?'))) return;
     try {
       await axios.delete(`/api/stat-builder/skills/${id}`);
       fetchData();
@@ -438,10 +442,18 @@ export default function StatBuilder() {
               })}
             </Typography>
             <Box>
-              <IconButton size="small" onClick={() => changeMonth(-1)}>
+              <IconButton
+                aria-label="Previous month"
+                size="small"
+                onClick={() => changeMonth(-1)}
+              >
                 <ChevronLeftIcon fontSize="small" />
               </IconButton>
-              <IconButton size="small" onClick={() => changeMonth(1)}>
+              <IconButton
+                aria-label="Next month"
+                size="small"
+                onClick={() => changeMonth(1)}
+              >
                 <ChevronRightIcon fontSize="small" />
               </IconButton>
             </Box>
@@ -475,7 +487,9 @@ export default function StatBuilder() {
               return (
                 <Box
                   key={d.dateStr}
-                  onClick={() => setSelectedDate(d.dateStr)}
+                  {...asButton(() => setSelectedDate(d.dateStr))}
+                  aria-pressed={isSelected}
+                  aria-label={`${formatDateTick(d.dateStr)}${d.totalPoints > 0 ? `: ${d.totalPoints} points` : ''}`}
                   sx={{
                     cursor: 'pointer',
                     borderRadius: 1.5,
@@ -596,7 +610,11 @@ export default function StatBuilder() {
               mb: 1,
             }}
           >
-            <IconButton size="small" onClick={() => shiftSelectedDay(-1)}>
+            <IconButton
+              aria-label="Previous day"
+              size="small"
+              onClick={() => shiftSelectedDay(-1)}
+            >
               <ChevronLeftIcon fontSize="small" />
             </IconButton>
             <Typography
@@ -614,7 +632,11 @@ export default function StatBuilder() {
                 />
               )}
             </Typography>
-            <IconButton size="small" onClick={() => shiftSelectedDay(1)}>
+            <IconButton
+              aria-label="Next day"
+              size="small"
+              onClick={() => shiftSelectedDay(1)}
+            >
               <ChevronRightIcon fontSize="small" />
             </IconButton>
           </Box>
@@ -721,11 +743,13 @@ export default function StatBuilder() {
                               sx={{ minWidth: 32, fontWeight: 'bold' }}
                             />
                             <Box
-                              onClick={() =>
+                              {...asButton(() =>
                                 frozen
                                   ? handleToggleFreeze(sk.id, selectedDate)
                                   : handleToggle(sk.id, selectedDate)
-                              }
+                              )}
+                              aria-pressed={logged}
+                              aria-label={sk.name}
                               title={
                                 frozen
                                   ? 'Streak frozen for this day — click to unfreeze'
@@ -788,6 +812,7 @@ export default function StatBuilder() {
                             )}
                             {!logged && (
                               <IconButton
+                                aria-label={`Freeze ${sk.name}`}
                                 size="small"
                                 onClick={() =>
                                   handleToggleFreeze(sk.id, selectedDate)
@@ -808,6 +833,7 @@ export default function StatBuilder() {
                               </IconButton>
                             )}
                             <IconButton
+                              aria-label={`Edit ${sk.name}`}
                               size="small"
                               onClick={() => {
                                 setSkillDialog({ open: true, edit: sk });
@@ -822,6 +848,7 @@ export default function StatBuilder() {
                               <EditIcon sx={{ fontSize: 14 }} />
                             </IconButton>
                             <IconButton
+                              aria-label={`Delete ${sk.name}`}
                               size="small"
                               onClick={() => handleDeleteSkill(sk.id)}
                               sx={{ p: 0.25 }}

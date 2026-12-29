@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Measurements from './Measurements';
 import api from '../api';
+import Notices from './Notices';
 
 jest.mock('../api');
 
@@ -61,7 +62,12 @@ describe('Measurements Component', () => {
   });
 
   test('renders history table with data including new fields', async () => {
-    render(<Measurements />);
+    render(
+      <>
+        <Notices />
+        <Measurements />
+      </>
+    );
 
     const dateElement = await screen.findByText('2023-01-01');
     expect(dateElement).toBeInTheDocument();
@@ -78,7 +84,12 @@ describe('Measurements Component', () => {
 
   test('submits form correctly with new fields', async () => {
     api.post.mockResolvedValue({ data: { success: true } });
-    render(<Measurements />);
+    render(
+      <>
+        <Notices />
+        <Measurements />
+      </>
+    );
 
     fireEvent.click(await screen.findByText('Add entry'));
     const weightInput = await screen.findByLabelText(/Weight/i);
@@ -114,7 +125,12 @@ describe('Measurements Component', () => {
   });
 
   test('renders graph and allows switching measurement type', async () => {
-    render(<Measurements />);
+    render(
+      <>
+        <Notices />
+        <Measurements />
+      </>
+    );
 
     // Wait for data to load
     await screen.findByText('2023-01-01');
@@ -146,7 +162,12 @@ describe('Measurements Component', () => {
 
   test('handles form submission error', async () => {
     api.post.mockRejectedValue(new Error('Server Error'));
-    render(<Measurements />);
+    render(
+      <>
+        <Notices />
+        <Measurements />
+      </>
+    );
 
     fireEvent.click(await screen.findByText('Add entry'));
     const weightInput = await screen.findByLabelText(/Weight/i);
@@ -164,16 +185,22 @@ describe('Measurements Component', () => {
   });
 
   test('handles entry deletion', async () => {
-    window.confirm = jest.fn(() => true);
     api.delete.mockResolvedValue({ data: { success: true } });
 
-    render(<Measurements />);
+    render(
+      <>
+        <Notices />
+        <Measurements />
+      </>
+    );
 
     const deleteButtons = await screen.findAllByLabelText('Delete 2023-01-01');
     fireEvent.click(deleteButtons[0]);
 
-    expect(window.confirm).toHaveBeenCalled();
-    expect(api.delete).toHaveBeenCalledWith('/api/measurements/1');
+    fireEvent.click(await screen.findByText('Delete'));
+    await waitFor(() =>
+      expect(api.delete).toHaveBeenCalledWith('/api/measurements/1')
+    );
     await waitFor(() => {
       expect(screen.getByText('Entry deleted')).toBeInTheDocument();
     });

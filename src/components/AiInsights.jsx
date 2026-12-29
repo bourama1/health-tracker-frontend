@@ -368,6 +368,7 @@ export default function AiInsights({ data, contextType }) {
           <Tooltip title="Re-analyze">
             <span>
               <IconButton
+                aria-label="Analyze again"
                 size="small"
                 onClick={runAnalysis}
                 disabled={loading || !config.apiKey}
@@ -376,10 +377,18 @@ export default function AiInsights({ data, contextType }) {
               </IconButton>
             </span>
           </Tooltip>
-          <IconButton size="small" onClick={() => setSettingsOpen(true)}>
+          <IconButton
+            aria-label="AI settings"
+            size="small"
+            onClick={() => setSettingsOpen(true)}
+          >
             <SettingsIcon fontSize="small" />
           </IconButton>
-          <IconButton size="small" onClick={() => setOpen(false)}>
+          <IconButton
+            aria-label="Close"
+            size="small"
+            onClick={() => setOpen(false)}
+          >
             <CloseIcon fontSize="small" />
           </IconButton>
         </Box>
@@ -530,6 +539,7 @@ export default function AiInsights({ data, contextType }) {
                 endAdornment: (
                   <InputAdornment position="end">
                     <IconButton
+                      aria-label="Send"
                       size="small"
                       onClick={sendFollowUp}
                       disabled={!chatInput.trim() || chatLoading}

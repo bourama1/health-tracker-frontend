@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import Sleep from './Sleep';
 import api from '../api';
+import Notices from './Notices';
 
 jest.mock('../api');
 
@@ -69,7 +70,12 @@ describe('Sleep Component', () => {
   });
 
   test('renders sleep history table with data', async () => {
-    render(<Sleep />);
+    render(
+      <>
+        <Notices />
+        <Sleep />
+      </>
+    );
 
     expect(await screen.findByText('2023-10-20')).toBeInTheDocument();
     expect(screen.getByText('23:30')).toBeInTheDocument();
@@ -84,7 +90,12 @@ describe('Sleep Component', () => {
   });
 
   test('submits sleep form correctly', async () => {
-    render(<Sleep />);
+    render(
+      <>
+        <Notices />
+        <Sleep />
+      </>
+    );
     await screen.findByText('2023-10-20');
 
     fireEvent.click(screen.getByText('Add entry'));
@@ -134,8 +145,12 @@ describe('Sleep Component', () => {
   });
 
   test('deletes a sleep entry', async () => {
-    window.confirm = jest.fn(() => true);
-    render(<Sleep />);
+    render(
+      <>
+        <Notices />
+        <Sleep />
+      </>
+    );
 
     // MUI IconButton renders as a <button>; find all error-coloured buttons in the table
     // by querying within each TableRow. Since the component renders DeleteIcon inside the
@@ -146,16 +161,20 @@ describe('Sleep Component', () => {
     const deleteBtn = within(firstDataRow).getByRole('button');
     fireEvent.click(deleteBtn);
 
-    expect(window.confirm).toHaveBeenCalledWith(
-      'Are you sure you want to delete this entry?'
-    );
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByText('Delete'));
     await waitFor(() => {
       expect(api.delete).toHaveBeenCalledWith('/api/sleep/2');
     });
   });
 
   test('syncs with Google Fit', async () => {
-    render(<Sleep />);
+    render(
+      <>
+        <Notices />
+        <Sleep />
+      </>
+    );
     await screen.findByText('Sleep Analysis');
 
     const syncBtn = await screen.findByText(/Sync Google Fit/i);
@@ -177,7 +196,12 @@ describe('Sleep Component', () => {
     api.post.mockResolvedValue({
       data: { message: 'Synced 30 days from Garmin', failed: [] },
     });
-    render(<Sleep />);
+    render(
+      <>
+        <Notices />
+        <Sleep />
+      </>
+    );
     fireEvent.click(await screen.findByText('Sync Garmin'));
 
     expect(
@@ -189,7 +213,12 @@ describe('Sleep Component', () => {
   });
 
   test('switches displayed statistic in trend chart', async () => {
-    render(<Sleep />);
+    render(
+      <>
+        <Notices />
+        <Sleep />
+      </>
+    );
 
     // Get all line charts (there might be multiple) and verify at least one exists
     const lineCharts = await screen.findAllByTestId('line-chart');

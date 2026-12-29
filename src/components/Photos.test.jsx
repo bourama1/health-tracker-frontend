@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Photos from './Photos';
 import axios from '../api';
+import Notices from './Notices';
 
 jest.mock('../api');
 
@@ -34,7 +35,12 @@ describe('Photos Component', () => {
   });
 
   test('renders correctly and fetches dates when authenticated', async () => {
-    render(<Photos />);
+    render(
+      <>
+        <Notices />
+        <Photos />
+      </>
+    );
 
     // Wait for auth check to complete before asserting on main UI
     expect(await screen.findByText(/Progress Photos/i)).toBeInTheDocument();
@@ -47,7 +53,12 @@ describe('Photos Component', () => {
   });
 
   test('selecting a date fetches and displays photos', async () => {
-    render(<Photos />);
+    render(
+      <>
+        <Notices />
+        <Photos />
+      </>
+    );
 
     // Wait for auth check to complete before interacting
     const date1Select = await screen.findByRole('combobox', {
@@ -75,7 +86,12 @@ describe('Photos Component', () => {
   });
 
   test('comparing two dates fetches both sets of photos', async () => {
-    render(<Photos />);
+    render(
+      <>
+        <Notices />
+        <Photos />
+      </>
+    );
 
     // Wait for auth check to complete before interacting
     const date1Select = await screen.findByRole('combobox', {
@@ -97,8 +113,12 @@ describe('Photos Component', () => {
   });
 
   test('handles photo selection and upload', async () => {
-    window.alert = jest.fn();
-    render(<Photos />);
+    render(
+      <>
+        <Notices />
+        <Photos />
+      </>
+    );
 
     // Wait for auth check to complete before interacting
     expect(await screen.findByText(/Upload New Photos/i)).toBeInTheDocument();
@@ -109,7 +129,7 @@ describe('Photos Component', () => {
     fireEvent.change(frontInput, { target: { files: [file] } });
 
     const uploadBtn = screen.getByRole('button', {
-      name: /Upload to Cloudinary/i,
+      name: /Upload photos/i,
     });
     expect(uploadBtn).not.toBeDisabled();
 
@@ -122,9 +142,7 @@ describe('Photos Component', () => {
         expect.any(Object)
       );
     });
-    expect(window.alert).toHaveBeenCalledWith(
-      'Photos uploaded successfully to Cloudinary'
-    );
+    expect(await screen.findByText('Photos uploaded')).toBeInTheDocument();
   });
 
   test('shows login screen when not authenticated', async () => {
@@ -135,7 +153,12 @@ describe('Photos Component', () => {
       return Promise.reject(new Error('not found'));
     });
 
-    render(<Photos />);
+    render(
+      <>
+        <Notices />
+        <Photos />
+      </>
+    );
 
     expect(
       await screen.findByText(/Sign in to Track Progress/i)

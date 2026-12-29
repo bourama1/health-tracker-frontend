@@ -31,6 +31,8 @@ import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
 import Body from '../vendor/body-highlighter';
 import axios from '../api';
+import { asButton } from '../utils/asButton';
+import { ask, notify } from './Notices';
 import LoadError from './LoadError';
 import { BODY_MAP_MAPPING } from '../constants/muscles';
 import CreateExerciseDialog from './CreateExerciseDialog';
@@ -451,7 +453,7 @@ function ExerciseCard({ exercise, onClick, onAdd, showAdd, onEdit }) {
   return (
     <Paper
       variant="outlined"
-      onClick={onClick}
+      {...asButton(onClick)}
       sx={{
         p: 1.5,
         cursor: 'pointer',
@@ -480,6 +482,7 @@ function ExerciseCard({ exercise, onClick, onAdd, showAdd, onEdit }) {
         {isCustom && onEdit && (
           <Tooltip title="Edit custom exercise">
             <IconButton
+              aria-label={`Edit ${exercise.name}`}
               size="small"
               onClick={(e) => {
                 e.stopPropagation();
@@ -536,6 +539,7 @@ function ExerciseCard({ exercise, onClick, onAdd, showAdd, onEdit }) {
         {showAdd && (
           <Tooltip title="Add to day">
             <IconButton
+              aria-label={`Add ${exercise.name}`}
               size="small"
               color="primary"
               onClick={(e) => {
@@ -620,12 +624,12 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
   };
 
   const handleDelete = async (ex) => {
-    if (!window.confirm(`Delete "${ex.name}"? This can't be undone.`)) return;
+    if (!(await ask(`Delete "${ex.name}"? This can't be undone.`))) return;
     try {
       await axios.delete(`/api/workouts/exercises/${ex.id}`);
       fetchExercises();
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete exercise');
+      notify(err.response?.data?.error || 'Failed to delete exercise', 'error');
     }
   };
 

@@ -25,7 +25,6 @@ import {
   IconButton,
   Paper,
   Tooltip,
-  Badge,
   ToggleButtonGroup,
   ToggleButton,
   useTheme,
@@ -47,9 +46,13 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import Body from '../vendor/body-highlighter';
 import axios from '../api';
+import { asButton } from '../utils/asButton';
+import { ask } from './Notices';
+import Calendar from './Calendar';
 import LoadError from './LoadError';
 import useSyncSettings from '../utils/useSyncSettings';
 import { toDateStr } from '../utils/date';
+import { dotBefore } from '../utils/dotBefore';
 import {
   ACTIVITY_METRICS,
   MEASUREMENT_METRICS,
@@ -306,7 +309,6 @@ export default function Dashboard({
   const [loading, setLoading] = useState(true); // until the first success
   const [loadFailed, setLoadFailed] = useState(false);
   const [activeDateStr, setActiveDateStr] = useState(toDateStr(today));
-  const [currentMonth, setCurrentMonth] = useState(new Date(today));
 
   const [allData, setAllData] = useState({
     sleep: [],
@@ -669,18 +671,18 @@ export default function Dashboard({
     );
   };
 
-  const handleCloseMeasurements = (event, reason) => {
+  const handleCloseMeasurements = async (event, reason) => {
     if (reason === 'backdropClick' || reason === 'escapeKeyDown') {
       if (isMeasurementDirty()) {
-        if (!window.confirm('Discard unsaved changes?')) return;
+        if (!(await ask('Discard unsaved changes?', 'Discard'))) return;
       }
     }
     setOpenMeasurements(false);
   };
 
-  const handleCancelMeasurements = () => {
+  const handleCancelMeasurements = async () => {
     if (isMeasurementDirty()) {
-      if (!window.confirm('Discard unsaved changes?')) return;
+      if (!(await ask('Discard unsaved changes?', 'Discard'))) return;
     }
     setOpenMeasurements(false);
   };
@@ -703,18 +705,22 @@ export default function Dashboard({
     return photoFiles.front || photoFiles.side || photoFiles.back;
   };
 
-  const handleClosePhotos = (event, reason) => {
+  const handleClosePhotos = async (event, reason) => {
     if (reason === 'backdropClick' || reason === 'escapeKeyDown') {
       if (isPhotosDirty()) {
-        if (!window.confirm('Discard un-uploaded photos?')) return;
+        if (
+          !(await ask('Discard the photos you have not uploaded?', 'Discard'))
+        )
+          return;
       }
     }
     setOpenPhotos(false);
   };
 
-  const handleCancelPhotos = () => {
+  const handleCancelPhotos = async () => {
     if (isPhotosDirty()) {
-      if (!window.confirm('Discard un-uploaded photos?')) return;
+      if (!(await ask('Discard the photos you have not uploaded?', 'Discard')))
+        return;
     }
     setOpenPhotos(false);
   };
@@ -758,52 +764,6 @@ export default function Dashboard({
     }
   };
 
-  // Calendar Helpers
-  const calendarDays = useMemo(() => {
-    const year = currentMonth.getFullYear();
-    const month = currentMonth.getMonth();
-    const firstDayRaw = new Date(year, month, 1).getDay(); // 0=Sun..6=Sat
-    const firstDay = (firstDayRaw + 6) % 7; // 0=Mon..6=Sun
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-    const days = [];
-    for (let i = 0; i < firstDay; i++) {
-      days.push(null);
-    }
-    for (let i = 1; i <= daysInMonth; i++) {
-      const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
-      const sleepRec = allData.sleep.find((s) => s.date === dateStr);
-      const actRec = allData.activity.find((a) => a.date === dateStr);
-      const dueTasks = (allData.todos || []).filter(
-        (t) => t.due_date === dateStr
-      );
-      days.push({
-        day: i,
-        dateStr,
-        hasSleep: !!sleepRec,
-        hasMeasurements: allData.measurements.some((m) => m.date === dateStr),
-        hasWorkout: allData.sessions.some((s) => s.date === dateStr),
-        hasPhotos: allData.photoDates.includes(dateStr),
-        hasMentalHealth: allData.mentalHealth.some((m) => m.date === dateStr),
-        hasNutrition: allData.nutrition.some((n) => n.date === dateStr),
-        dueTasks,
-        hasTodo: dueTasks.length > 0,
-        openTodoCount: dueTasks.filter((t) => !t.completed).length,
-        activity: actRec,
-        movementIndex: actRec?.movement_index ?? null,
-        sleepScore: sleepRec?.sleep_score ?? null,
-        recoveryIndex: sleepRec?.recovery_index ?? null,
-      });
-    }
-    return days;
-  }, [currentMonth, allData]);
-
-  const changeMonth = (offset) => {
-    const newMonth = new Date(currentMonth);
-    newMonth.setMonth(newMonth.getMonth() + offset);
-    setCurrentMonth(newMonth);
-  };
-
   if (loading && loadFailed)
     return <LoadError what="dashboard" onRetry={fetchData} />;
 
@@ -843,390 +803,13 @@ export default function Dashboard({
         {/* Calendar Section - 1/2 Width */}
         <Grid size={{ xs: 12, lg: 6 }}>
           <Paper sx={{ p: 2, borderRadius: 2 }}>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                mb: 2,
-              }}
-            >
-              <Typography variant="h6" fontWeight="bold">
-                {currentMonth.toLocaleDateString('en-US', {
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </Typography>
-              <Box>
-                <IconButton onClick={() => changeMonth(-1)} size="small">
-                  <ChevronLeftIcon />
-                </IconButton>
-                <IconButton onClick={() => changeMonth(1)} size="small">
-                  <ChevronRightIcon />
-                </IconButton>
-              </Box>
-            </Box>
-
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(7, 1fr)',
-                gridTemplateRows: 'auto', // day names
-                gridAutoRows: '1fr',
-                gap: { xs: 0.3, sm: 1 },
-                textAlign: 'center',
-              }}
-            >
-              {[
-                { label: 'Mo', short: 'M', key: 'mon' },
-                { label: 'Tu', short: 'T', key: 'tue' },
-                { label: 'We', short: 'W', key: 'wed' },
-                { label: 'Th', short: 'T', key: 'thu' },
-                { label: 'Fr', short: 'F', key: 'fri' },
-                { label: 'Sa', short: 'S', key: 'sat' },
-                { label: 'Su', short: 'S', key: 'sun' },
-              ].map((d) => (
-                <Typography
-                  key={d.key}
-                  variant="caption"
-                  fontWeight="bold"
-                  color="text.secondary"
-                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
-                >
-                  {d.short}
-                </Typography>
-              ))}
-              {calendarDays.map((d, idx) => {
-                if (!d)
-                  return <Box key={`empty-${idx}`} sx={{ height: '100%' }} />;
-                const isActive = d.dateStr === activeDateStr;
-                const isToday =
-                  d.dateStr === new Date().toLocaleDateString('en-CA');
-
-                return (
-                  <Paper
-                    key={d.dateStr}
-                    elevation={isActive ? 4 : 0}
-                    onClick={() => setActiveDateStr(d.dateStr)}
-                    sx={{
-                      p: { xs: 0.2, sm: 0.5 },
-                      height: '100%',
-                      minHeight: { xs: 65, sm: 85 },
-                      cursor: 'pointer',
-                      border: '2px solid',
-                      borderColor: isActive ? 'primary.main' : 'transparent',
-                      bgcolor: isActive
-                        ? alpha(theme.palette.primary.main, 0.1)
-                        : theme.palette.mode === 'dark'
-                          ? alpha(theme.palette.background.paper, 0.4)
-                          : 'background.paper',
-                      '&:hover': {
-                        bgcolor: alpha(theme.palette.primary.main, 0.05),
-                      },
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      position: 'relative',
-                      borderRadius: 1,
-                    }}
-                  >
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        fontWeight: isToday ? 'bold' : 'normal',
-                        color: isToday ? 'primary.main' : 'text.primary',
-                        fontSize: { xs: '0.75rem', sm: '0.9rem' },
-                        mb: 0.3,
-                      }}
-                    >
-                      {d.day}
-                    </Typography>
-
-                    {d.activity?.steps > 0 && (
-                      <Box sx={{ lineClamp: 1, overflow: 'hidden', mb: 0.5 }}>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            fontSize: '0.65rem',
-                            color: 'text.secondary',
-                            display: 'block',
-                            lineHeight: 1,
-                          }}
-                        >
-                          {d.activity.steps.toLocaleString()}
-                        </Typography>
-                      </Box>
-                    )}
-
-                    {(d.movementIndex != null ||
-                      d.sleepScore != null ||
-                      d.recoveryIndex != null) && (
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 0.5,
-                          alignItems: 'stretch',
-                          flex: 1,
-                          width: '100%',
-                          px: 0.3,
-                          py: 0.3,
-                        }}
-                      >
-                        {d.movementIndex != null && (
-                          <Box
-                            sx={{
-                              flex: 1,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderRadius: 3,
-                              bgcolor:
-                                d.movementIndex > 80
-                                  ? 'success.main'
-                                  : d.movementIndex > 50
-                                    ? 'warning.main'
-                                    : 'error.main',
-                              color: '#fff',
-                              fontSize: { xs: '0.55rem', sm: '0.65rem' },
-                              fontWeight: 700,
-                              lineHeight: 1,
-                              letterSpacing: '0.02em',
-                              boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-                            }}
-                          >
-                            M {d.movementIndex}
-                          </Box>
-                        )}
-                        {d.sleepScore != null && (
-                          <Box
-                            sx={{
-                              flex: 1,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderRadius: 3,
-                              bgcolor:
-                                d.sleepScore > 80
-                                  ? 'success.main'
-                                  : d.sleepScore > 50
-                                    ? 'warning.main'
-                                    : 'error.main',
-                              color: '#fff',
-                              fontSize: { xs: '0.55rem', sm: '0.65rem' },
-                              fontWeight: 700,
-                              lineHeight: 1,
-                              letterSpacing: '0.02em',
-                              boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-                            }}
-                          >
-                            S {Math.round(d.sleepScore)}
-                          </Box>
-                        )}
-                        {d.recoveryIndex != null && (
-                          <Box
-                            sx={{
-                              flex: 1,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderRadius: 3,
-                              bgcolor:
-                                d.recoveryIndex > 80
-                                  ? 'success.main'
-                                  : d.recoveryIndex > 50
-                                    ? 'warning.main'
-                                    : 'error.main',
-                              color: '#fff',
-                              fontSize: { xs: '0.55rem', sm: '0.65rem' },
-                              fontWeight: 700,
-                              lineHeight: 1,
-                              letterSpacing: '0.02em',
-                              boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-                            }}
-                          >
-                            R {d.recoveryIndex}
-                          </Box>
-                        )}
-                      </Box>
-                    )}
-
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        justifyContent: 'center',
-                        gap: 0.2,
-                        mt: 'auto',
-                        mb: 0.3,
-                      }}
-                    >
-                      {d.hasSleep && (
-                        <BedtimeIcon
-                          sx={{
-                            fontSize: { xs: 12, sm: 16 },
-                            color: 'info.main',
-                          }}
-                        />
-                      )}
-                      {d.hasWorkout && (
-                        <FitnessCenterIcon
-                          sx={{
-                            fontSize: { xs: 12, sm: 16 },
-                            color: 'error.main',
-                          }}
-                        />
-                      )}
-                      {d.hasMeasurements && (
-                        <MonitorWeightIcon
-                          sx={{
-                            fontSize: { xs: 12, sm: 16 },
-                            color: 'success.main',
-                          }}
-                        />
-                      )}
-                      {d.hasPhotos && (
-                        <PhotoCameraIcon
-                          sx={{
-                            fontSize: { xs: 12, sm: 16 },
-                            color: 'warning.main',
-                          }}
-                        />
-                      )}
-                      {d.hasMentalHealth && (
-                        <PsychologyIcon
-                          sx={{
-                            fontSize: { xs: 12, sm: 16 },
-                            color: 'secondary.main',
-                          }}
-                        />
-                      )}
-                      {d.hasNutrition && (
-                        <RestaurantIcon
-                          sx={{
-                            fontSize: { xs: 12, sm: 16 },
-                            color: '#ff9800',
-                          }}
-                        />
-                      )}
-                      {d.hasTodo && (
-                        <Badge
-                          badgeContent={d.openTodoCount}
-                          color="error"
-                          sx={{
-                            '& .MuiBadge-badge': {
-                              fontSize: '0.5rem',
-                              height: 12,
-                              minWidth: 12,
-                              right: -2,
-                              top: -1,
-                            },
-                          }}
-                        >
-                          <AssignmentIcon
-                            sx={{
-                              fontSize: { xs: 12, sm: 16 },
-                              color:
-                                d.openTodoCount > 0
-                                  ? '#42a5f5'
-                                  : 'text.disabled',
-                            }}
-                          />
-                        </Badge>
-                      )}
-                    </Box>
-                  </Paper>
-                );
-              })}
-            </Box>
-
-            <Box
-              sx={{
-                mt: { xs: 1.5, sm: 3 },
-                display: 'flex',
-                gap: { xs: 1, sm: 3 },
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <BedtimeIcon
-                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'info.main' }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
-                >
-                  Sleep
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <FitnessCenterIcon
-                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'error.main' }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
-                >
-                  Workout
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <MonitorWeightIcon
-                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'success.main' }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
-                >
-                  Measures
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <PhotoCameraIcon
-                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'warning.main' }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
-                >
-                  Photos
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <PsychologyIcon
-                  sx={{ fontSize: { xs: 12, sm: 16 }, color: 'secondary.main' }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
-                >
-                  Mental
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <RestaurantIcon
-                  sx={{ fontSize: { xs: 12, sm: 16 }, color: '#ff9800' }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
-                >
-                  Food
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <AssignmentIcon
-                  sx={{ fontSize: { xs: 12, sm: 16 }, color: '#42a5f5' }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{ fontSize: { xs: '0.6rem', sm: '0.75rem' } }}
-                >
-                  Tasks
-                </Typography>
-              </Box>
-            </Box>
+            <Calendar
+              sleep={allData.sleep}
+              workouts={allData.sessions}
+              nutrition={allData.nutrition}
+              activeDate={activeDateStr}
+              onSelect={setActiveDateStr}
+            />
 
             <Divider sx={{ mt: { xs: 1.5, sm: 2 }, mb: 1 }} />
 
@@ -1242,13 +825,13 @@ export default function Dashboard({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <AssignmentIcon sx={{ fontSize: 18, color: '#42a5f5' }} />
                   <Typography variant="subtitle2" fontWeight="bold">
-                    Tasks due{' '}
+                    Quests due{' '}
                     {activeDateStr === toDateStr(new Date())
                       ? 'today'
                       : `on ${new Date(activeDateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
                   </Typography>
                 </Box>
-                <Button size="small" onClick={() => onNavigate('ToDo')}>
+                <Button size="small" onClick={() => onNavigate('Quests')}>
                   View all
                 </Button>
               </Box>
@@ -1258,7 +841,7 @@ export default function Dashboard({
                   color="text.secondary"
                   sx={{ py: 0.5 }}
                 >
-                  No tasks due this day.
+                  No quests due this day.
                 </Typography>
               ) : (
                 <Box
@@ -1267,7 +850,8 @@ export default function Dashboard({
                   {activeData.dueTasks.map((task) => (
                     <Box
                       key={task.id}
-                      onClick={() => handleToggleTodo(task)}
+                      {...asButton(() => handleToggleTodo(task))}
+                      aria-pressed={!!task.completed}
                       sx={{
                         display: 'flex',
                         alignItems: 'flex-start',
@@ -1489,6 +1073,7 @@ export default function Dashboard({
                           }}
                         >
                           <IconButton
+                            aria-label="Previous workout"
                             size="small"
                             disabled={scheduledIndex === 0}
                             onClick={(e) => {
@@ -1503,6 +1088,7 @@ export default function Dashboard({
                             {activeData.scheduledWorkouts.length}
                           </Typography>
                           <IconButton
+                            aria-label="Next workout"
                             size="small"
                             disabled={
                               scheduledIndex ===
@@ -1990,7 +1576,7 @@ export default function Dashboard({
                             return (
                               <Box
                                 key={sk.id}
-                                onClick={async () => {
+                                {...asButton(async () => {
                                   try {
                                     if (frozen) {
                                       await axios.post(
@@ -2013,7 +1599,8 @@ export default function Dashboard({
                                       'error'
                                     );
                                   }
-                                }}
+                                })}
+                                aria-label={sk.name}
                                 sx={{
                                   display: 'flex',
                                   alignItems: 'center',
@@ -2069,6 +1656,7 @@ export default function Dashboard({
                                 </Typography>
                                 {!logged && sk.freeze_available && !frozen && (
                                   <IconButton
+                                    aria-label={`Freeze ${sk.name}`}
                                     size="small"
                                     onClick={async (e) => {
                                       e.stopPropagation();
@@ -2189,14 +1777,14 @@ export default function Dashboard({
                           color="text.secondary"
                           display="block"
                           noWrap
-                          sx={{ fontSize: '0.65rem' }}
+                          sx={dotBefore(m.color)}
                         >
                           {m.label}
                         </Typography>
                         <Typography
                           variant="body2"
                           fontWeight="bold"
-                          sx={{ fontSize: '0.8rem', color: m.color }}
+                          sx={{ fontSize: '0.8rem' }}
                         >
                           {m.value} {m.unit}
                         </Typography>

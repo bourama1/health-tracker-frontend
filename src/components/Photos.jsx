@@ -14,6 +14,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import axios from '../api';
+import { notify } from './Notices';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 
@@ -156,7 +157,7 @@ export default function Photos({ initialDate, onDateChange }) {
       await axios.post('/api/photos', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      alert('Photos uploaded successfully to Cloudinary');
+      notify('Photos uploaded');
       fetchDates();
       if (uploadDate === selectedDate1) fetchPhotos(selectedDate1, setPhotos1);
       if (uploadDate === selectedDate2) fetchPhotos(selectedDate2, setPhotos2);
@@ -166,7 +167,7 @@ export default function Photos({ initialDate, onDateChange }) {
       setPreviews({ front: null, side: null, back: null });
     } catch (error) {
       console.error('Error uploading photos:', error);
-      alert('Upload failed');
+      notify('Upload failed', 'error');
     } finally {
       setIsUploading(false);
     }
@@ -412,7 +413,7 @@ export default function Photos({ initialDate, onDateChange }) {
                 {isUploading ? (
                   <CircularProgress size={24} color="inherit" />
                 ) : (
-                  'Upload to Cloudinary'
+                  'Upload photos'
                 )}
               </Button>
             </form>

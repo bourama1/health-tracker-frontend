@@ -43,8 +43,8 @@ test('adds up the sleep stages', () => {
 });
 
 test('colours from worst to best, also across midnight', () => {
-  const green = 'hsl(120, 70%, 45%)';
-  const red = 'hsl(0, 70%, 45%)';
+  const green = 'light-dark(hsl(120, 80%, 26%), hsl(120, 70%, 64%))';
+  const red = 'light-dark(hsl(0, 80%, 26%), hsl(0, 70%, 64%))';
   const weight = colorScale(find(MEASUREMENT_METRICS, 'bodyweight'), [
     { bodyweight: 105 },
     { bodyweight: 101 },

@@ -41,8 +41,10 @@ import {
   Cell,
 } from 'recharts';
 import axios from '../api';
+import { ask } from './Notices';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
+import { dotBefore } from '../utils/dotBefore';
 import { macroTargets } from '../utils/macroTargets';
 import NutritionProfileDialog from './NutritionProfileDialog';
 
@@ -256,7 +258,7 @@ export default function Nutrition() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this entry?')) return;
+    if (!(await ask('Delete this entry?'))) return;
     try {
       await axios.delete(`/api/nutrition/diary/${id}`);
       fetchMeals();
@@ -367,26 +369,18 @@ export default function Nutrition() {
               </Typography>
             </Box>
             <Grid container spacing={1}>
-              {[
-                { key: 'protein', label: 'P', color: MACRO_COLORS.protein },
-                {
-                  key: 'carbohydrates',
-                  label: 'C',
-                  color: MACRO_COLORS.carbohydrates,
-                },
-                { key: 'fat', label: 'F', color: MACRO_COLORS.fat },
-                { key: 'fiber', label: 'Fib', color: '#ffc658' },
-                { key: 'sugar', label: 'Sug', color: '#e91e63' },
-              ].map((m) => (
+              {macroDefs.map((m) => (
                 <Grid key={m.key} size={12 / 5}>
                   <Typography
                     variant="caption"
                     color="text.secondary"
                     display="block"
+                    noWrap
+                    sx={dotBefore(m.color)}
                   >
                     {m.label}
                   </Typography>
-                  <Typography variant="body2" fontWeight="bold" color={m.color}>
+                  <Typography variant="body2" fontWeight="bold">
                     {Math.round(dayTotals[m.key])}g
                   </Typography>
                 </Grid>
@@ -411,6 +405,7 @@ export default function Nutrition() {
                     {name}
                   </Typography>
                   <IconButton
+                    aria-label={`Add food to ${name}`}
                     size="small"
                     color="primary"
                     onClick={() => openAddDialog(name)}
@@ -457,6 +452,7 @@ export default function Nutrition() {
                           </Typography>
                         </Box>
                         <IconButton
+                          aria-label={`Delete ${m.food_name}`}
                           size="small"
                           color="error"
                           onClick={() => handleDelete(m.id)}
@@ -596,9 +592,17 @@ export default function Nutrition() {
                         cx="50%"
                         cy="50%"
                         outerRadius={100}
-                        label={({ name, percent }) =>
-                          `${name} ${(percent * 100).toFixed(0)}%`
-                        }
+                        label={({ x, y, textAnchor, name, percent }) => (
+                          <text
+                            x={x}
+                            y={y}
+                            textAnchor={textAnchor}
+                            dominantBaseline="central"
+                            fill="currentColor"
+                          >
+                            {name} {(percent * 100).toFixed(0)}%
+                          </text>
+                        )}
                       >
                         {chartData.data.map((_, i) => (
                           <Cell

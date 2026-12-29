@@ -42,6 +42,8 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import LibraryAddIcon from '@mui/icons-material/LibraryAdd';
 import SaveIcon from '@mui/icons-material/Save';
 import axios from '../api';
+import { asButton } from '../utils/asButton';
+import { ask, notify } from './Notices';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 import { clearDraft, loadDraft, saveDraft } from '../utils/workoutDraft';
@@ -551,7 +553,7 @@ function PlanBuilder({ onSaved, onCancel, planToEdit }) {
     }));
 
   const handleSave = async () => {
-    if (!plan.name) return alert('Plan name is required');
+    if (!plan.name) return notify('Plan name is required', 'warning');
     try {
       if (plan.id) {
         await axios.put(`/api/workouts/plans/${plan.id}`, plan);
@@ -560,7 +562,7 @@ function PlanBuilder({ onSaved, onCancel, planToEdit }) {
       }
       onSaved();
     } catch {
-      alert(`Failed to ${plan.id ? 'update' : 'create'} plan`);
+      notify(`Failed to ${plan.id ? 'update' : 'create'} plan`, 'error');
     }
   };
 
@@ -633,6 +635,7 @@ function PlanBuilder({ onSaved, onCancel, planToEdit }) {
             />
             {plan.days.length > 1 && (
               <IconButton
+                aria-label="Remove day"
                 size="small"
                 color="error"
                 onClick={() => removeDay(dIdx)}
@@ -828,6 +831,7 @@ function PlanBuilder({ onSaved, onCancel, planToEdit }) {
                 <MenuItem value="cardio">Cardio</MenuItem>
               </Select>
               <IconButton
+                aria-label="Remove exercise"
                 size="small"
                 color="error"
                 onClick={() => removeExercise(dIdx, eIdx)}
@@ -977,10 +981,13 @@ function ActiveWorkout({
     selectedDate,
   ]);
 
-  const handleCancel = () => {
+  const handleCancel = async () => {
     if (
       changed &&
-      !window.confirm('Discard this workout? What you entered will be lost.')
+      !(await ask(
+        'Discard this workout? What you entered will be lost.',
+        'Discard'
+      ))
     )
       return;
     clearDraft(draftKey);
@@ -1031,7 +1038,7 @@ function ActiveWorkout({
   const addExercise = (ex) => {
     const exerciseId = ex.id || ex.exercise_id;
     if (localExercises.find((le) => le.exercise_id === exerciseId)) {
-      alert('Exercise already added');
+      notify('Exercise already added', 'warning');
       return;
     }
     const newEx = {
@@ -1182,7 +1189,7 @@ function ActiveWorkout({
     });
 
     if (flatLogs.length === 0) {
-      alert('No data to save');
+      notify('No data to save', 'warning');
       return;
     }
 
@@ -1233,17 +1240,17 @@ function ActiveWorkout({
         }
       }
     } catch {
-      alert('Failed to save session');
+      notify('Failed to save session', 'error');
     }
   };
 
   const handleCreateNewPlan = async () => {
     if (saveAsMode === 'new' && !newPlanName) {
-      alert('Please enter a name for the plan');
+      notify('Please enter a name for the plan', 'warning');
       return;
     }
     if (saveAsMode === 'existing' && !selectedPlanId) {
-      alert('Please select a plan');
+      notify('Please select a plan', 'warning');
       return;
     }
 
@@ -1298,7 +1305,7 @@ function ActiveWorkout({
       if (onFetchPlans) await onFetchPlans();
       onSaved();
     } catch (err) {
-      alert('Failed to save plan: ' + err.message);
+      notify('Failed to save plan: ' + err.message, 'error');
     }
   };
 
@@ -1309,7 +1316,7 @@ function ActiveWorkout({
       });
       onSaved();
     } catch {
-      alert('Failed to update template');
+      notify('Failed to update template', 'error');
       onSaved();
     }
   };
@@ -1411,6 +1418,7 @@ function ActiveWorkout({
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                   <IconButton
+                    aria-label={`Move ${ex.name} up`}
                     size="small"
                     disabled={idx === 0}
                     onClick={() => moveExercise(idx, -1)}
@@ -1418,6 +1426,7 @@ function ActiveWorkout({
                     <ArrowUpwardIcon fontSize="inherit" />
                   </IconButton>
                   <IconButton
+                    aria-label={`Move ${ex.name} down`}
                     size="small"
                     disabled={idx === localExercises.length - 1}
                     onClick={() => moveExercise(idx, 1)}
@@ -1481,6 +1490,7 @@ function ActiveWorkout({
               </Box>
               <Box>
                 <IconButton
+                  aria-label={`Progress of ${ex.name}`}
                   size="small"
                   onClick={() =>
                     setProgressEx({ id: ex.exercise_id, name: ex.name })
@@ -1489,6 +1499,7 @@ function ActiveWorkout({
                   <TrendingUpIcon fontSize="small" />
                 </IconButton>
                 <IconButton
+                  aria-label={`Remove ${ex.name}`}
                   size="small"
                   color="error"
                   onClick={() => removeExerciseFromWorkout(ex.exercise_id)}
@@ -2156,9 +2167,10 @@ function HistoryPanel() {
                           key={ex.id}
                           hover
                           sx={{ cursor: 'pointer' }}
-                          onClick={() =>
+                          {...asButton(() =>
                             setProgressEx({ id: ex.id, name: ex.name })
-                          }
+                          )}
+                          role={undefined /* stays a table row */}
                         >
                           <TableCell>
                             <Box
@@ -2287,11 +2299,11 @@ export default function Workouts({
   }, [fetchPlans, fetchTrainedMuscles]);
 
   const handleDeletePlan = async (planId) => {
-    if (!window.confirm('Delete this plan?')) return;
+    if (!(await ask('Delete this plan?'))) return;
     try {
       await axios.delete(`/api/workouts/plans/${planId}`);
     } catch {
-      alert('Failed to delete the plan');
+      notify('Failed to delete the plan', 'error');
       return;
     }
     fetchPlans();
@@ -2303,8 +2315,8 @@ export default function Workouts({
     handleActiveDayChange(draft.day);
   };
 
-  const discardDraft = () => {
-    if (!window.confirm('Discard the unfinished workout?')) return;
+  const discardDraft = async () => {
+    if (!(await ask('Discard the unfinished workout?', 'Discard'))) return;
     clearDraft(draftKey);
     setDraft(null);
   };
@@ -2474,6 +2486,7 @@ export default function Workouts({
                     </Box>
                     <Box sx={{ display: 'flex', gap: 0.5 }}>
                       <IconButton
+                        aria-label={`Edit ${plan.name}`}
                         size="small"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -2483,6 +2496,7 @@ export default function Workouts({
                         <EditIcon fontSize="small" />
                       </IconButton>
                       <IconButton
+                        aria-label={`Delete ${plan.name}`}
                         size="small"
                         color="error"
                         onClick={(e) => {
@@ -2522,7 +2536,7 @@ export default function Workouts({
                           cursor: 'pointer',
                           '&:hover': { borderColor: 'primary.main' },
                         }}
-                        onClick={() => handleActiveDayChange(day)}
+                        {...asButton(() => handleActiveDayChange(day))}
                       >
                         <Box
                           sx={{
