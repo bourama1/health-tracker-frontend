@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Typography,
@@ -6,68 +6,15 @@ import {
   Grid,
   TextField,
   Button,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
   CircularProgress,
   Alert,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  IconButton,
   Snackbar,
 } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from 'recharts';
 import axios from '../api';
 import { toDateStr } from '../utils/date';
 import AiInsights from './AiInsights';
-import {
-  addTrendline,
-  calcDomain,
-  formatDateTick,
-  getGradientColor,
-} from '../utils/chartUtils';
-
-const measurementOptions = [
-  {
-    label: 'Bodyweight (kg)',
-    value: 'bodyweight',
-    better: 'lower',
-    color: '#1976d2',
-  },
-  {
-    label: 'Body Fat (%)',
-    value: 'body_fat',
-    better: 'lower',
-    color: '#82ca9d',
-  },
-  { label: 'VO2 Max', value: 'vo2_max', better: 'higher', color: '#ff7300' },
-  { label: 'Chest (cm)', value: 'chest', better: 'higher', color: '#8884d8' },
-  { label: 'Waist (cm)', value: 'waist', better: 'lower', color: '#ff4444' },
-  { label: 'Biceps (cm)', value: 'biceps', better: 'higher', color: '#0088fe' },
-  {
-    label: 'Forearm (cm)',
-    value: 'forearm',
-    better: 'higher',
-    color: '#00c49f',
-  },
-  { label: 'Calf (cm)', value: 'calf', better: 'higher', color: '#ffbb28' },
-  { label: 'Thigh (cm)', value: 'thigh', better: 'higher', color: '#ff8042' },
-];
+import { MEASUREMENT_METRICS } from '../utils/metrics';
+import { MetricOverview, MetricTable, MetricTrend } from './MetricStats';
 
 export default function Measurements() {
   const [measurements, setMeasurements] = useState([]);
@@ -110,43 +57,6 @@ export default function Measurements() {
   useEffect(() => {
     fetchMeasurements();
   }, [fetchMeasurements]);
-
-  // ─── CALCULATE DYNAMIC RANGES ─────────────────────────────────────────────
-  const statsRanges = useMemo(() => {
-    if (measurements.length === 0) return {};
-
-    const keys = measurementOptions.map((opt) => opt.value);
-    const ranges = {};
-
-    keys.forEach((key) => {
-      const values = measurements
-        .map((m) => m[key])
-        .filter((v) => v !== null && v !== '' && v !== undefined)
-        .map((v) => parseFloat(v))
-        .filter((v) => !isNaN(v));
-
-      if (values.length > 0) {
-        ranges[key] = {
-          min: Math.min(...values),
-          max: Math.max(...values),
-        };
-      }
-    });
-
-    return ranges;
-  }, [measurements]);
-
-  const getDynamicColor = (key, value) => {
-    const range = statsRanges[key];
-    if (!range || value === null || value === undefined || value === '')
-      return 'inherit';
-
-    const option = measurementOptions.find((opt) => opt.value === key);
-    if (option?.better === 'lower') {
-      return getGradientColor(value, range.min, range.max);
-    }
-    return getGradientColor(value, range.max, range.min);
-  };
 
   useEffect(() => {
     const existing = measurements.find((m) => m.date === formData.date);
@@ -219,25 +129,6 @@ export default function Measurements() {
       showSnackbar('Failed to delete entry', 'error');
     }
   };
-
-  const handleMeasurementChange = (e) => {
-    setSelectedMeasurement(e.target.value);
-  };
-
-  const chartData = addTrendline(
-    measurements
-      .slice()
-      .reverse()
-      .map((m) => ({
-        date: m.date,
-        value: m[selectedMeasurement],
-      }))
-      .filter(
-        (d) => d.value !== null && d.value !== undefined && d.value !== ''
-      )
-  );
-
-  const yDomain = calcDomain(chartData);
 
   if (loading) {
     return (
@@ -417,87 +308,14 @@ export default function Measurements() {
               width: '100%',
             }}
           >
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                mb: 2,
-                flexWrap: 'wrap',
-                gap: 1,
-              }}
-            >
-              <Typography variant="h6">Progress Chart</Typography>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 2,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <FormControl size="small" sx={{ minWidth: 180 }}>
-                  <InputLabel id="measurement-select-label">
-                    Select Measurement
-                  </InputLabel>
-                  <Select
-                    labelId="measurement-select-label"
-                    value={selectedMeasurement}
-                    label="Metric"
-                    onChange={handleMeasurementChange}
-                  >
-                    {measurementOptions.map((option) => (
-                      <MenuItem key={option.value} value={option.value}>
-                        {option.label}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Box>
-            </Box>
-            <Box sx={{ flex: 1, minHeight: 200, position: 'relative' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fontSize: 10 }}
-                    tickFormatter={formatDateTick}
-                    interval="preserveStartEnd"
-                  />
-                  <YAxis domain={yDomain} tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="value"
-                    name={
-                      measurementOptions.find(
-                        (opt) => opt.value === selectedMeasurement
-                      )?.label
-                    }
-                    stroke={
-                      measurementOptions.find(
-                        (o) => o.value === selectedMeasurement
-                      )?.color || '#1976d2'
-                    }
-                    activeDot={{ r: 8 }}
-                    dot={{ r: 3 }}
-                    strokeWidth={2}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="trend"
-                    name="Trend"
-                    stroke="#ff7043"
-                    strokeWidth={2}
-                    strokeDasharray="6 3"
-                    dot={false}
-                    activeDot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </Box>
+            <MetricTrend
+              title="Progress Chart"
+              selectLabel="Select Measurement"
+              rows={measurements}
+              metrics={MEASUREMENT_METRICS}
+              selected={selectedMeasurement}
+              onSelect={setSelectedMeasurement}
+            />
             <AiInsights
               data={measurements.slice(0, 14)}
               contextType="measurements"
@@ -506,165 +324,17 @@ export default function Measurements() {
         </Grid>
       </Grid>
 
-      {/* ── Sparkline row: all metrics at a glance ── */}
-      <Paper sx={{ p: 2, mt: 3 }}>
-        <Typography variant="h6" gutterBottom>
-          All Metrics Overview
-        </Typography>
-        <Grid container spacing={2}>
-          {measurementOptions.map((opt) => {
-            const sparkData = addTrendline(
-              measurements
-                .slice()
-                .reverse()
-                .map((m) => ({ date: m.date, value: m[opt.value] }))
-                .filter(
-                  (d) =>
-                    d.value !== null && d.value !== undefined && d.value !== ''
-                )
-            );
-            const hasData = sparkData.some(
-              (d) => d.value != null && d.value !== ''
-            );
-            if (!hasData) return null;
-            const domain = calcDomain(sparkData);
-            const vals = sparkData
-              .map((d) => parseFloat(d.value))
-              .filter((v) => !isNaN(v));
-            const latest = vals[vals.length - 1];
-            const first = vals[0];
-            const delta =
-              latest != null && first != null ? latest - first : null;
-            const lowerIsBetter = opt.better === 'lower';
-            const improving =
-              delta !== null && (lowerIsBetter ? delta < 0 : delta > 0);
-            const trendColor =
-              delta === null
-                ? 'text.secondary'
-                : improving
-                  ? 'success.main'
-                  : 'error.main';
-            return (
-              <Grid key={opt.value} size={{ xs: 12, sm: 6, md: 'grow' }}>
-                <Paper
-                  variant="outlined"
-                  onClick={() => setSelectedMeasurement(opt.value)}
-                  sx={{
-                    p: 1.5,
-                    cursor: 'pointer',
-                    borderColor:
-                      selectedMeasurement === opt.value
-                        ? 'primary.main'
-                        : 'divider',
-                    borderWidth: selectedMeasurement === opt.value ? 2 : 1,
-                    '&:hover': { borderColor: 'primary.light' },
-                  }}
-                >
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'baseline',
-                      mb: 0.5,
-                    }}
-                  >
-                    <Typography variant="caption" color="text.secondary" noWrap>
-                      {opt.label}
-                    </Typography>
-                    {delta !== null && (
-                      <Typography
-                        variant="caption"
-                        color={trendColor}
-                        sx={{ ml: 1, flexShrink: 0 }}
-                      >
-                        {delta > 0 ? '+' : ''}
-                        {delta.toFixed(1)}
-                      </Typography>
-                    )}
-                  </Box>
-                  {latest != null && (
-                    <Typography
-                      variant="body2"
-                      fontWeight="bold"
-                      sx={{ mb: 0.5 }}
-                    >
-                      {latest}
-                    </Typography>
-                  )}
-                  <Box sx={{ width: '100%', height: 50, position: 'relative' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={sparkData}>
-                        <YAxis domain={domain} hide />
-                        <Line
-                          type="monotone"
-                          dataKey="value"
-                          stroke={opt.color}
-                          strokeWidth={1.5}
-                          dot={false}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="trend"
-                          stroke="#ff7043"
-                          strokeWidth={1}
-                          strokeDasharray="4 2"
-                          dot={false}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </Box>
-                </Paper>
-              </Grid>
-            );
-          })}
-        </Grid>
-      </Paper>
-
-      {/* ── History Table ── */}
-      <TableContainer component={Paper} sx={{ mt: 3, maxHeight: 600 }}>
-        <Table size="small" stickyHeader>
-          <TableHead>
-            <TableRow>
-              <TableCell>Date</TableCell>
-              {measurementOptions.map((opt) => (
-                <TableCell key={opt.value} align="right">
-                  {opt.label.split(' ')[0]}
-                </TableCell>
-              ))}
-              <TableCell align="right">Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {measurements.map((m) => (
-              <TableRow key={m.id} hover>
-                <TableCell sx={{ fontWeight: 'bold' }}>{m.date}</TableCell>
-                {measurementOptions.map((opt) => (
-                  <TableCell
-                    key={opt.value}
-                    align="right"
-                    sx={{
-                      color: getDynamicColor(opt.value, m[opt.value]),
-                      fontWeight: 'bold',
-                    }}
-                  >
-                    {m[opt.value] || '-'}
-                  </TableCell>
-                ))}
-                <TableCell align="right">
-                  <IconButton
-                    size="small"
-                    color="error"
-                    onClick={() => handleDelete(m.id)}
-                    aria-label="delete measurement"
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <MetricOverview
+        rows={measurements}
+        metrics={MEASUREMENT_METRICS}
+        selected={selectedMeasurement}
+        onSelect={setSelectedMeasurement}
+      />
+      <MetricTable
+        rows={measurements}
+        metrics={MEASUREMENT_METRICS}
+        onDelete={handleDelete}
+      />
 
       <Snackbar
         open={snackbar.open}
