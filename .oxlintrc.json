@@ -1,0 +1,10 @@
+{
+  "plugins": ["react", "oxc", "eslint"],
+  "rules": {
+    "no-unused-vars": ["error", { "args": "none", "caughtErrors": "none" }],
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/purity": "off",
+    "react/set-state-in-effect": "off"
+  }
+}

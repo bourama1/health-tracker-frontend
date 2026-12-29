@@ -18,13 +18,14 @@ A comprehensive personal health and fitness dashboard built with React 19, Mater
 - **UI Components**: [Material UI (MUI) v7](https://mui.com/)
 - **Data Visualization**: [Recharts](https://recharts.org/)
 - **API Client**: [Axios](https://axios-http.com/)
-- **Testing**: [Jest](https://jestjs.io/) & [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+- **Build Tool**: [Vite](https://vite.dev/)
+- **Testing**: [Vitest](https://vitest.dev/) & [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
 
 ## 🏁 Getting Started
 
 ### Prerequisites
 
-- Node.js (v14 or higher)
+- Node.js (v22.22 or higher)
 - npm or yarn
 
 ### Installation

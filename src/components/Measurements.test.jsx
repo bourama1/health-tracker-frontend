@@ -3,11 +3,11 @@ import Measurements from './Measurements';
 import api from '../api';
 import Notices from './Notices';
 
-jest.mock('../api');
+vi.mock('../api');
 
 // Mock Recharts
-jest.mock('recharts', () => {
-  const OriginalModule = jest.requireActual('recharts');
+vi.mock('recharts', async () => {
+  const OriginalModule = await vi.importActual('recharts');
   return {
     ...OriginalModule,
     ResponsiveContainer: ({ children }) => (
@@ -58,7 +58,7 @@ describe('Measurements Component', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('renders history table with data including new fields', async () => {

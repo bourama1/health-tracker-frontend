@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Dashboard from './Dashboard';
 import api from '../api';
 
-jest.mock('../api');
+vi.mock('../api');
 
 const testDate = new Date('2026-04-24T12:00:00');
 const todayStr = '2026-04-24';
@@ -83,7 +83,7 @@ describe('Dashboard Component', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('syncs once per visit, with Garmin after Google Fit', async () => {

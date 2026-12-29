@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import App from './App';
 import api from './api';
 
-jest.mock('./api');
+vi.mock('./api');
 
 beforeEach(() => {
   window.location.hash = '';

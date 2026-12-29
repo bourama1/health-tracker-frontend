@@ -4,8 +4,8 @@ const TOKEN_PATH =
   '/personalapitoken-service/personal-api/personal-api-key/token';
 
 const call = async (method, path, authorization = 'Bearer t') => {
-  const res = { setHeader: jest.fn(), json: jest.fn(), send: jest.fn() };
-  res.status = jest.fn(() => res);
+  const res = { setHeader: vi.fn(), json: vi.fn(), send: vi.fn() };
+  res.status = vi.fn(() => res);
   await garminProxy(
     { method, query: { path }, headers: { authorization, cookie: 'private' } },
     res
@@ -14,7 +14,7 @@ const call = async (method, path, authorization = 'Bearer t') => {
 };
 
 beforeEach(() => {
-  global.fetch = jest.fn().mockResolvedValue({
+  global.fetch = vi.fn().mockResolvedValue({
     status: 429,
     headers: { get: (name) => (name === 'retry-after' ? '60' : null) },
     arrayBuffer: async () => new ArrayBuffer(0),

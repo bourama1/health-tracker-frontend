@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import Activity from './Activity';
 import api from '../api';
 
-jest.mock('../api');
+vi.mock('../api');
 
 test('shows columns only for data the user has', async () => {
   api.get.mockResolvedValue({

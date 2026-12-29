@@ -2,10 +2,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import AiInsights from './AiInsights';
 import api from '../api';
 
-jest.mock('../api');
+vi.mock('../api');
 
 test('shows HTML in an AI answer as plain text', async () => {
-  window.HTMLElement.prototype.scrollIntoView = jest.fn();
+  window.HTMLElement.prototype.scrollIntoView = vi.fn();
   localStorage.setItem('ai_api_key', 'key');
   api.post.mockResolvedValue({
     data: { insights: '**Sleep** <img src=x onerror=alert(1)> & rest' },

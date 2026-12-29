@@ -24,7 +24,7 @@ afterEach(() => delete window.matchMedia);
 
 test('says what each day has and lets the user pick one', () => {
   phone(false);
-  const onSelect = jest.fn();
+  const onSelect = vi.fn();
   render(<Calendar {...props} onSelect={onSelect} />);
   expect(days()).toHaveLength(31);
   fireEvent.click(
