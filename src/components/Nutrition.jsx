@@ -41,6 +41,7 @@ import {
   Cell,
 } from 'recharts';
 import axios from '../api';
+import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 
 const MEAL_NAMES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
@@ -86,7 +87,7 @@ export default function Nutrition() {
   const [meals, setMeals] = useState([]);
   const [diaries, setDiaries] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [viewMode, setViewMode] = useState('daily');
 
@@ -119,10 +120,11 @@ export default function Nutrition() {
       ]);
       setMeals(mealRes.data.items || []);
       setDiaries(summaryRes.data || []);
+      setLoadFailed(false);
       setLoading(false);
     } catch (err) {
       console.error('Error fetching nutrition data:', err);
-      setError('Failed to load nutrition data');
+      setLoadFailed(true);
       setLoading(false);
     }
   }, [thirtyDaysAgo, todayStr]);
@@ -293,6 +295,7 @@ export default function Nutrition() {
           alignItems: 'center',
           justifyContent: 'space-between',
           mb: 2,
+          pt: 1, // room for the field label
           flexWrap: 'wrap',
           gap: 1,
         }}
@@ -309,11 +312,7 @@ export default function Nutrition() {
         />
       </Box>
 
-      {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {error}
-        </Alert>
-      )}
+      {loadFailed && <LoadError what="nutrition data" onRetry={fetchMeals} />}
 
       <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
         {/* Left: Food list grouped by meal */}

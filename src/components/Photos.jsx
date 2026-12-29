@@ -14,6 +14,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import axios from '../api';
+import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
@@ -70,12 +71,15 @@ export default function Photos({ initialDate, onDateChange }) {
     }
   }, []);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   const fetchDates = useCallback(async () => {
     try {
       const response = await axios.get('/api/photos/dates');
       setDates(response.data.map((d) => d.date));
     } catch (error) {
       console.error('Error fetching dates:', error);
+      setLoadFailed(true);
     }
   }, []);
 
@@ -89,6 +93,7 @@ export default function Photos({ initialDate, onDateChange }) {
       setPhotos(response.data);
     } catch (error) {
       console.error('Error fetching photos:', error);
+      setLoadFailed(true);
     }
   }, []);
 
@@ -113,6 +118,13 @@ export default function Photos({ initialDate, onDateChange }) {
       fetchPhotos(selectedDate2, setPhotos2);
     }
   }, [isAuthenticated, selectedDate2, fetchPhotos]);
+
+  const reload = () => {
+    setLoadFailed(false);
+    fetchDates();
+    fetchPhotos(selectedDate1, setPhotos1);
+    fetchPhotos(selectedDate2, setPhotos2);
+  };
 
   const handleLogin = () => {
     window.location.href = `${API_BASE_URL}/api/auth/google`;
@@ -313,6 +325,7 @@ export default function Photos({ initialDate, onDateChange }) {
       <Typography variant="h4" gutterBottom>
         Progress Photos
       </Typography>
+      {loadFailed && <LoadError what="photos" onRetry={reload} />}
 
       <Grid container spacing={3}>
         {/* Selection Section - 1/3 of the width */}

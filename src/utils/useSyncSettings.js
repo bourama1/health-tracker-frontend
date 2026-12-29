@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import axios from '../api';
 
 const NOTHING = {
@@ -8,14 +8,27 @@ const NOTHING = {
   garmin: false,
 };
 
-/** What the user has connected: null while loading. */
+/**
+ * What the user has connected: null while loading. When loading fails nothing
+ * counts as connected, and `failed` is true.
+ */
 export default function useSyncSettings() {
   const [settings, setSettings] = useState(null);
-  useEffect(() => {
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
     axios
       .get('/api/user/settings')
-      .then((res) => setSettings({ ...NOTHING, ...res.data }))
-      .catch(() => setSettings(NOTHING));
+      .then((res) => {
+        setSettings({ ...NOTHING, ...res.data });
+        setFailed(false);
+      })
+      .catch(() => {
+        setSettings(NOTHING);
+        setFailed(true);
+      });
   }, []);
-  return [settings, setSettings];
+  useEffect(() => {
+    load();
+  }, [load]);
+  return [settings, setSettings, failed, load];
 }

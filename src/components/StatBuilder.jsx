@@ -32,6 +32,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import TodayIcon from '@mui/icons-material/Today';
 import axios from '../api';
+import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 
 const STAT_CONFIG = [
@@ -55,6 +56,8 @@ export default function StatBuilder() {
   const [unlocks, setUnlocks] = useState([]);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dataFailed, setDataFailed] = useState(false);
+  const [logsFailed, setLogsFailed] = useState(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -94,9 +97,10 @@ export default function StatBuilder() {
         (dataRes.data.skills || []).sort((a, b) => a.difficulty - b.difficulty)
       );
       setUnlocks(dataRes.data.unlocks);
+      setDataFailed(false);
     } catch (err) {
       console.error('StatBuilder fetch error:', err);
-      showSnackbar('Failed to load data', 'error');
+      setDataFailed(true);
     } finally {
       setLoading(false);
     }
@@ -118,8 +122,9 @@ export default function StatBuilder() {
         `/api/stat-builder/logs?from=${monthRange.from}&to=${monthRange.to}`
       );
       setLogs(res.data || []);
-    } catch (err) {
-      showSnackbar('Failed to load calendar data', 'error');
+      setLogsFailed(false);
+    } catch {
+      setLogsFailed(true);
     }
   }, [monthRange]);
 
@@ -339,12 +344,16 @@ export default function StatBuilder() {
     <Box
       sx={{
         height: '100%',
-        display: 'flex',
+        // On a phone the whole page scrolls, on a wide screen its parts do
+        display: { xs: 'block', md: 'flex' },
         flexDirection: 'column',
-        overflow: 'hidden',
+        overflow: { xs: 'auto', md: 'hidden' },
         p: 2,
       }}
     >
+      {(dataFailed || logsFailed) && (
+        <LoadError what="Stat Builder" onRetry={refreshAfterAction} />
+      )}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.5 }}>
         <CasinoIcon sx={{ fontSize: 32, color: '#ffd700' }} />
         <Typography variant="h5" fontWeight="bold" sx={{ mr: 'auto' }}>
@@ -400,7 +409,7 @@ export default function StatBuilder() {
           gap: 1.5,
           mb: 1.5,
           minHeight: 0,
-          overflow: { xs: 'auto', md: 'hidden' },
+          overflow: { xs: 'visible', md: 'hidden' },
         }}
       >
         {/* Calendar */}

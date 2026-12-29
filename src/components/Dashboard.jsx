@@ -47,6 +47,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import Body from '../vendor/body-highlighter';
 import axios from '../api';
+import LoadError from './LoadError';
 import useSyncSettings from '../utils/useSyncSettings';
 import { toDateStr } from '../utils/date';
 import {
@@ -302,7 +303,8 @@ export default function Dashboard({
   today = new Date(),
 }) {
   const theme = useTheme();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // until the first success
+  const [loadFailed, setLoadFailed] = useState(false);
   const [activeDateStr, setActiveDateStr] = useState(toDateStr(today));
   const [currentMonth, setCurrentMonth] = useState(new Date(today));
 
@@ -428,11 +430,11 @@ export default function Dashboard({
         todos: todoRes.data,
       });
       setPlans(planRes.data);
+      setLoadFailed(false);
+      setLoading(false);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
-      showSnackbar('Failed to load dashboard data', 'error');
-    } finally {
-      setLoading(false);
+      setLoadFailed(true);
     }
   }, [activeDateStr]);
 
@@ -802,6 +804,9 @@ export default function Dashboard({
     setCurrentMonth(newMonth);
   };
 
+  if (loading && loadFailed)
+    return <LoadError what="dashboard" onRetry={fetchData} />;
+
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', mt: 10 }}>
@@ -811,7 +816,6 @@ export default function Dashboard({
   }
 
   const cardStyle = {
-    height: '100%',
     width: '100%',
     display: 'flex',
     flexDirection: 'column',
@@ -829,41 +833,16 @@ export default function Dashboard({
   };
 
   return (
-    <Box
-      sx={{
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: { xs: 'auto', lg: 'hidden' },
-        minHeight: 0,
-      }}
-    >
+    <Box sx={{ height: '100%', overflow: 'auto' }}>
+      {loadFailed && <LoadError what="dashboard" onRetry={fetchData} />}
       <Grid
         container
         spacing={{ xs: 1.5, sm: 3 }}
-        sx={{
-          flex: { xs: 'none', lg: 1 },
-          overflow: { xs: 'visible', lg: 'hidden' },
-          alignItems: 'stretch',
-          minHeight: 0,
-        }}
+        sx={{ alignItems: 'flex-start' }}
       >
         {/* Calendar Section - 1/2 Width */}
-        <Grid
-          size={{ xs: 12, lg: 6 }}
-          sx={{ display: 'flex', overflow: 'hidden' }}
-        >
-          <Paper
-            sx={{
-              p: 2,
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              borderRadius: 2,
-              flex: 1,
-              overflow: 'auto',
-            }}
-          >
+        <Grid size={{ xs: 12, lg: 6 }}>
+          <Paper sx={{ p: 2, borderRadius: 2 }}>
             <Box
               sx={{
                 display: 'flex',
@@ -892,10 +871,10 @@ export default function Dashboard({
               sx={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(7, 1fr)',
+                gridTemplateRows: 'auto', // day names
                 gridAutoRows: '1fr',
                 gap: { xs: 0.3, sm: 1 },
                 textAlign: 'center',
-                flex: 1,
               }}
             >
               {[
@@ -1378,10 +1357,7 @@ export default function Dashboard({
         </Grid>
 
         {/* Details Section - 1/2 Width */}
-        <Grid
-          size={{ xs: 12, lg: 6 }}
-          sx={{ display: 'flex', flexDirection: 'column', overflow: 'auto' }}
-        >
+        <Grid size={{ xs: 12, lg: 6 }}>
           <Box
             sx={{
               mb: 2,
@@ -1399,14 +1375,14 @@ export default function Dashboard({
             </Typography>
           </Box>
 
-          <Grid container spacing={2} sx={{ flex: 1, alignItems: 'stretch' }}>
+          <Grid container spacing={2}>
             {/* COLUMN 1: WORKOUT & PHOTOS (4:1 split) */}
             <Grid
               size={{ xs: 12, md: 6 }}
               sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
             >
               {/* WORKOUT - 4/5 height */}
-              <Card sx={{ ...cardStyle, flex: 4 }}>
+              <Card sx={{ ...cardStyle, flex: '4 0 auto' }}>
                 <CardContent
                   sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}
                 >
@@ -1613,7 +1589,7 @@ export default function Dashboard({
               </Card>
 
               {/* PHOTOS - 1/5 height */}
-              <Card sx={{ ...cardStyle, flex: 1, minHeight: 'auto' }}>
+              <Card sx={{ ...cardStyle, flex: '1 0 auto' }}>
                 <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
                   <Box
                     sx={{
@@ -1674,13 +1650,15 @@ export default function Dashboard({
               sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
             >
               {/* SLEEP - 1/2 height */}
-              <Card sx={{ ...cardStyle, flex: 1 }}>
+              <Card sx={{ ...cardStyle, flex: '1 0 auto' }}>
                 <CardContent sx={{ flex: 1 }}>
                   <Box
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 1,
                       mb: 2,
                     }}
                   >
@@ -1751,13 +1729,15 @@ export default function Dashboard({
               </Card>
 
               {/* MEASUREMENTS - 1/2 height */}
-              <Card sx={{ ...cardStyle, flex: 1 }}>
+              <Card sx={{ ...cardStyle, flex: '1 0 auto' }}>
                 <CardContent sx={{ flex: 1 }}>
                   <Box
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 1,
                       mb: 2,
                     }}
                   >

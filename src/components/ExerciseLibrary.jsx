@@ -31,6 +31,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
 import Body from '../vendor/body-highlighter';
 import axios from '../api';
+import LoadError from './LoadError';
 import { BODY_MAP_MAPPING } from '../constants/muscles';
 import CreateExerciseDialog from './CreateExerciseDialog';
 
@@ -560,6 +561,7 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
   const [exercises, setExercises] = useState([]);
   const [filters, setFilters] = useState({});
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [activeFilters, setActiveFilters] = useState({
     muscle: '',
@@ -598,8 +600,10 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
       const r = await axios.get('/api/workouts/exercises', { params });
       setExercises(r.data);
       setPage(0);
+      setLoadFailed(false);
     } catch (e) {
       console.error(e);
+      setLoadFailed(true);
     }
     setLoading(false);
   }, [search, activeFilters]);
@@ -784,6 +788,8 @@ export default function ExerciseLibrary({ onAddExercise, showAdd = false }) {
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
           <CircularProgress />
         </Box>
+      ) : loadFailed ? (
+        <LoadError what="exercises" onRetry={fetchExercises} />
       ) : paged.length === 0 ? (
         <Typography color="text.secondary" sx={{ textAlign: 'center', py: 6 }}>
           No exercises found. Try adjusting your filters.

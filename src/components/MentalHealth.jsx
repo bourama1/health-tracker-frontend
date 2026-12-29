@@ -31,6 +31,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import axios from '../api';
+import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 import { formatDateTick } from '../utils/chartUtils';
 
@@ -107,7 +108,8 @@ const helmPrompts = [
 export default function MentalHealth() {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [journalFailed, setJournalFailed] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState('energy');
   const [formData, setFormData] = useState({
     date: toDateStr(new Date()),
@@ -138,10 +140,11 @@ export default function MentalHealth() {
     try {
       const response = await axios.get('/api/mental-health');
       setEntries(response.data);
+      setLoadFailed(false);
       setLoading(false);
     } catch (err) {
       console.error('Error fetching mental health entries:', err);
-      setError('Failed to load mental health data');
+      setLoadFailed(true);
       setLoading(false);
     }
   }, []);
@@ -155,8 +158,10 @@ export default function MentalHealth() {
     try {
       const response = await axios.get('/api/mental-health/journal');
       setJournalEntries(response.data);
+      setJournalFailed(false);
     } catch (err) {
       console.error('Error fetching journal entries:', err);
+      setJournalFailed(true);
     } finally {
       setJournalLoading(false);
     }
@@ -349,10 +354,8 @@ export default function MentalHealth() {
         Mental Health
       </Typography>
 
-      {error && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {error}
-        </Alert>
+      {loadFailed && (
+        <LoadError what="mental health data" onRetry={fetchEntries} />
       )}
 
       <Grid container spacing={3}>
@@ -509,6 +512,8 @@ export default function MentalHealth() {
             </Typography>
             {journalLoading ? (
               <CircularProgress />
+            ) : journalFailed ? (
+              <LoadError what="journal" onRetry={fetchJournalEntries} />
             ) : journalEntries.length === 0 ? (
               <Typography color="text.secondary">
                 No journal entries yet.
