@@ -54,6 +54,8 @@ const mockSleepHistory = [
 describe('Sleep Component', () => {
   beforeEach(() => {
     api.get.mockImplementation((url) => {
+      if (url === '/api/user/settings')
+        return Promise.resolve({ data: { google_fit: true, garmin: true } });
       if (url === '/api/sleep')
         return Promise.resolve({ data: mockSleepHistory });
       return Promise.resolve({ data: [] });
@@ -155,7 +157,7 @@ describe('Sleep Component', () => {
     render(<Sleep />);
     await screen.findByText('Sleep Analysis');
 
-    const syncBtn = screen.getByText(/Sync Google Fit/i);
+    const syncBtn = await screen.findByText(/Sync Google Fit/i);
     fireEvent.click(syncBtn);
 
     expect(screen.getByText(/Syncing…/i)).toBeInTheDocument();

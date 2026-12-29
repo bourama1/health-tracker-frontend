@@ -36,6 +36,7 @@ import {
 } from 'recharts';
 
 import axios from '../api';
+import useSyncSettings from '../utils/useSyncSettings';
 import { toDateStr } from '../utils/date';
 import AiInsights from './AiInsights';
 import {
@@ -162,6 +163,7 @@ export default function Sleep() {
 
   const [syncing, setSyncing] = useState(false);
   const [syncingGarmin, setSyncingGarmin] = useState(false);
+  const [connected] = useSyncSettings();
   const [syncDays, setSyncDays] = useState(30);
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -437,54 +439,64 @@ export default function Sleep() {
         <Typography variant="h4">Sleep Analysis</Typography>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <FormControl size="small" sx={{ minWidth: 110 }}>
-            <InputLabel id="sync-days-label">Sync period</InputLabel>
-            <Select
-              labelId="sync-days-label"
-              value={syncDays}
-              label="Sync period"
-              onChange={(e) => setSyncDays(e.target.value)}
-              disabled={syncing}
-            >
-              <MenuItem value={7}>Last 7 days</MenuItem>
-              <MenuItem value={30}>Last 30 days</MenuItem>
-              <MenuItem value={60}>Last 60 days</MenuItem>
-              <MenuItem value={90}>Last 90 days</MenuItem>
-            </Select>
-          </FormControl>
-
-          <Tooltip title="Sync with Google Fit">
-            <span>
-              <Button
-                variant="outlined"
-                startIcon={
-                  syncing ? <CircularProgress size={16} /> : <SyncIcon />
-                }
-                onClick={handleGoogleFitSync}
-                disabled={syncing || syncingGarmin}
-                sx={{ whiteSpace: 'nowrap' }}
+          {(connected?.google_fit || connected?.garmin) && (
+            <FormControl size="small" sx={{ minWidth: 110 }}>
+              <InputLabel id="sync-days-label">Sync period</InputLabel>
+              <Select
+                labelId="sync-days-label"
+                value={syncDays}
+                label="Sync period"
+                onChange={(e) => setSyncDays(e.target.value)}
+                disabled={syncing}
               >
-                {syncing ? 'Syncing…' : 'Sync Google Fit'}
-              </Button>
-            </span>
-          </Tooltip>
+                <MenuItem value={7}>Last 7 days</MenuItem>
+                <MenuItem value={30}>Last 30 days</MenuItem>
+                <MenuItem value={60}>Last 60 days</MenuItem>
+                <MenuItem value={90}>Last 90 days</MenuItem>
+              </Select>
+            </FormControl>
+          )}
 
-          <Tooltip title="Sync with Garmin">
-            <span>
-              <Button
-                variant="outlined"
-                color="secondary"
-                startIcon={
-                  syncingGarmin ? <CircularProgress size={16} /> : <SyncIcon />
-                }
-                onClick={handleGarminSync}
-                disabled={syncing || syncingGarmin}
-                sx={{ whiteSpace: 'nowrap' }}
-              >
-                {syncingGarmin ? 'Syncing…' : 'Sync Garmin'}
-              </Button>
-            </span>
-          </Tooltip>
+          {connected?.google_fit && (
+            <Tooltip title="Sync with Google Fit">
+              <span>
+                <Button
+                  variant="outlined"
+                  startIcon={
+                    syncing ? <CircularProgress size={16} /> : <SyncIcon />
+                  }
+                  onClick={handleGoogleFitSync}
+                  disabled={syncing || syncingGarmin}
+                  sx={{ whiteSpace: 'nowrap' }}
+                >
+                  {syncing ? 'Syncing…' : 'Sync Google Fit'}
+                </Button>
+              </span>
+            </Tooltip>
+          )}
+
+          {connected?.garmin && (
+            <Tooltip title="Sync with Garmin">
+              <span>
+                <Button
+                  variant="outlined"
+                  color="secondary"
+                  startIcon={
+                    syncingGarmin ? (
+                      <CircularProgress size={16} />
+                    ) : (
+                      <SyncIcon />
+                    )
+                  }
+                  onClick={handleGarminSync}
+                  disabled={syncing || syncingGarmin}
+                  sx={{ whiteSpace: 'nowrap' }}
+                >
+                  {syncingGarmin ? 'Syncing…' : 'Sync Garmin'}
+                </Button>
+              </span>
+            </Tooltip>
+          )}
         </Box>
       </Box>
 

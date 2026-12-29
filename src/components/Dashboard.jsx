@@ -47,6 +47,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import Body from '../vendor/body-highlighter';
 import axios from '../api';
+import useSyncSettings from '../utils/useSyncSettings';
 import { toDateStr } from '../utils/date';
 import { BODY_MAP_MAPPING } from '../constants/muscles';
 
@@ -294,6 +295,7 @@ export default function Dashboard({
   const [syncing, setSyncing] = useState(false);
   const [syncingGarmin, setSyncingGarmin] = useState(false);
   const watchSynced = useRef(false);
+  const [connected] = useSyncSettings();
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -405,51 +407,38 @@ export default function Dashboard({
     }
   }, [activeDateStr]);
 
-  // Load saved MFP username
-  const [mfpUsername, setMfpUsername] = useState('');
-  useEffect(() => {
-    axios
-      .get('/api/user/settings')
-      .then((res) => {
-        if (res.data.mfp_username) setMfpUsername(res.data.mfp_username);
-      })
-      .catch(() => {});
-  }, []);
-
   // The sync takes a while: afterwards, reload the day that is open by then
   const latestFetch = useRef(fetchData);
   useEffect(() => {
     latestFetch.current = fetchData;
     fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    if (!connected) return;
     const autoSync = async () => {
+      const tz = encodeURIComponent(
+        Intl.DateTimeFormat().resolvedOptions().timeZone
+      );
+      const firstRun = !watchSynced.current;
+      watchSynced.current = true;
+      const syncFit = firstRun && connected.google_fit;
+      const syncGarmin = firstRun && connected.garmin;
+      const username = connected.mfp_username;
+      if (!syncFit && !syncGarmin && !username) return;
       try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const firstRun = !watchSynced.current;
-        watchSynced.current = true;
-        const tasks = [];
-        if (firstRun) {
-          tasks.push(
-            axios.post(
-              `/api/fit/sync-sleep?days=2&tz=${encodeURIComponent(tz)}`
-            )
-          );
-        }
-        // Auto-import MFP for selected date if username saved
-        if (mfpUsername) {
-          tasks.push(
+        await Promise.allSettled([
+          syncFit && axios.post(`/api/fit/sync-sleep?days=2&tz=${tz}`),
+          username &&
             axios.post('/api/nutrition/mfp/import', {
-              username: mfpUsername,
+              username,
               from: activeDateStr,
               to: activeDateStr,
-            })
-          );
-        }
-        await Promise.allSettled(tasks);
+            }),
+        ]);
         // After Google Fit, so that Garmin data wins
-        if (firstRun) {
-          await axios
-            .post(`/api/garmin/sync?days=7&tz=${encodeURIComponent(tz)}`)
-            .catch(() => {});
+        if (syncGarmin) {
+          await axios.post(`/api/garmin/sync?days=7&tz=${tz}`).catch(() => {});
         }
         latestFetch.current();
       } catch (e) {
@@ -457,7 +446,7 @@ export default function Dashboard({
       }
     };
     autoSync();
-  }, [fetchData, mfpUsername, activeDateStr]);
+  }, [connected, activeDateStr]);
 
   const activeData = useMemo(() => {
     const sleep = allData.sleep.find((s) => s.date === activeDateStr);
@@ -1677,25 +1666,29 @@ export default function Dashboard({
                       )}
                     </Box>
                     <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={handleSyncSleep}
-                        disabled={syncing}
-                        aria-label="Sync Fit"
-                      >
-                        Sync Fit
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="secondary"
-                        onClick={handleSyncGarmin}
-                        disabled={syncingGarmin}
-                        aria-label="Sync Garmin"
-                      >
-                        Sync Garmin
-                      </Button>
+                      {connected?.google_fit && (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={handleSyncSleep}
+                          disabled={syncing}
+                          aria-label="Sync Fit"
+                        >
+                          Sync Fit
+                        </Button>
+                      )}
+                      {connected?.garmin && (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="secondary"
+                          onClick={handleSyncGarmin}
+                          disabled={syncingGarmin}
+                          aria-label="Sync Garmin"
+                        >
+                          Sync Garmin
+                        </Button>
+                      )}
                     </Box>
                   </Box>
                   {activeData.sleep ? (
