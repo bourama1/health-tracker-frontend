@@ -245,6 +245,74 @@ describe('Workouts Component', () => {
     expect(await screen.findByText(/Chest Day/i)).toBeInTheDocument();
   });
 
+  test('edits a saved workout', async () => {
+    const session = {
+      id: 7,
+      date: '2026-12-20',
+      day_name: 'Push',
+      notes: 'watch',
+      logs: [
+        {
+          exercise_id: 'bench',
+          exercise_name: 'Bench Press',
+          set_number: 1,
+          weight: 80,
+          reps: 8,
+          notes: 'Garmin: Chest Press',
+        },
+        {
+          exercise_id: 'bench',
+          exercise_name: 'Bench Press',
+          set_number: 2,
+          weight: 80,
+          reps: 6,
+        },
+      ],
+    };
+    api.get.mockImplementation((url) =>
+      Promise.resolve({
+        data: url.startsWith('/api/workouts/sessions') ? [session] : [],
+      })
+    );
+    api.put.mockResolvedValue({ data: {} });
+    render(<Workouts />);
+    fireEvent.click(screen.getByText('History'));
+    fireEvent.click(await screen.findByText(/2026-12-20/));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    fireEvent.change(screen.getByLabelText('Bench Press set 1 kg'), {
+      target: { value: '82,5' },
+    });
+    fireEvent.click(screen.getByLabelText('Remove Bench Press set 2'));
+    fireEvent.click(screen.getByText('Change'));
+    fireEvent.click(screen.getByText('Add Exercise 1'));
+    fireEvent.click(screen.getByText('Add set')); // left blank: not saved
+    fireEvent.click(screen.getByText('Save'));
+
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith('/api/workouts/sessions/7', {
+        date: '2026-12-20',
+        name: '',
+        notes: 'watch',
+        logs: [
+          {
+            exercise_id: 'ex1',
+            set_number: 1,
+            weight: 82.5,
+            reps: 8,
+            rpe: null,
+            duration_seconds: null,
+            notes: null,
+            tempo: null,
+          },
+        ],
+      })
+    );
+    await waitFor(() =>
+      expect(screen.queryByText('Edit Workout')).not.toBeInTheDocument()
+    );
+  });
+
   test('WeeklyVolumeSummary calculates set counts correctly', async () => {
     render(<Workouts />);
 

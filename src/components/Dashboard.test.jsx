@@ -75,8 +75,6 @@ describe('Dashboard Component', () => {
         return Promise.resolve({ data: mockPhotoDates });
       if (url === '/api/workouts/last-trained-muscles')
         return Promise.resolve({ data: {} });
-      if (url.includes('/api/ultrahuman/sync'))
-        return Promise.resolve({ data: { message: 'Synced' } });
       return Promise.resolve({ data: [] });
     });
     api.post.mockResolvedValue({ data: {} });
@@ -84,6 +82,25 @@ describe('Dashboard Component', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('syncs once per visit, with Garmin after Google Fit', async () => {
+    render(<Dashboard onNavigate={() => {}} today={testDate} />);
+    await screen.findByText('Leg Day');
+    fireEvent.click(screen.getAllByText('10')[0]);
+
+    const syncs = () =>
+      api.post.mock.calls
+        .map(([url]) => url.split('?')[0])
+        .filter((url) => /fit|garmin/.test(url));
+    await waitFor(() =>
+      expect(syncs()).toEqual(['/api/fit/sync-sleep', '/api/garmin/sync'])
+    );
+    expect(
+      api.get.mock.calls.filter(([url]) => url.includes('stat-builder/logs'))
+        .length
+    ).toBeGreaterThan(2);
+    expect(syncs()).toHaveLength(2);
   });
 
   test('renders dashboard with calendar and data', async () => {

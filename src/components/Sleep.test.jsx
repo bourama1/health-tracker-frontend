@@ -170,6 +170,21 @@ describe('Sleep Component', () => {
     expect(await screen.findByText('Success')).toBeInTheDocument();
   });
 
+  test('syncs with Garmin and shows the result', async () => {
+    api.post.mockResolvedValue({
+      data: { message: 'Synced 30 days from Garmin', failed: [] },
+    });
+    render(<Sleep />);
+    fireEvent.click(await screen.findByText('Sync Garmin'));
+
+    expect(
+      await screen.findByText('Synced 30 days from Garmin')
+    ).toBeInTheDocument();
+    expect(api.post.mock.calls[0][0]).toMatch(
+      /^\/api\/garmin\/sync\?days=30&tz=/
+    );
+  });
+
   test('switches displayed statistic in trend chart', async () => {
     render(<Sleep />);
 
