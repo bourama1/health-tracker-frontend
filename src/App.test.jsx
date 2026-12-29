@@ -4,6 +4,10 @@ import api from './api';
 
 jest.mock('./api');
 
+beforeEach(() => {
+  window.location.hash = '';
+});
+
 test('renders dashboard title', async () => {
   api.get.mockImplementation((url) => {
     if (url === '/api/auth/status') {
@@ -61,4 +65,20 @@ test('remembers the theme', async () => {
   first.unmount();
   render(<App />);
   expect(await screen.findByTestId('Brightness4Icon')).toBeInTheDocument();
+});
+
+test('keeps the page in the address', async () => {
+  api.get.mockImplementation((url) =>
+    Promise.resolve({
+      data: url === '/api/auth/status' ? { authenticated: true } : [],
+    })
+  );
+  window.location.hash = '#/measurements';
+  render(<App />);
+  expect(await screen.findByText('Body Measurements')).toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Mental Health' })[0]);
+  expect(await screen.findByText('Daily Check-In')).toBeInTheDocument();
+  expect(window.location.hash).toBe('#/mental-health');
+  window.history.back();
+  expect(await screen.findByText('Body Measurements')).toBeInTheDocument();
 });

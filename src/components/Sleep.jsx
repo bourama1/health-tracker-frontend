@@ -9,12 +9,17 @@ import {
   CircularProgress,
   Alert,
   Snackbar,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
   Tooltip,
   MenuItem,
   Select,
   FormControl,
   InputLabel,
 } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
 import SyncIcon from '@mui/icons-material/Sync';
 
 import axios from '../api';
@@ -40,6 +45,7 @@ export default function Sleep() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [selectedStat, setSelectedStat] = useState('rhr');
   const [formData, setFormData] = useState({
     date: toDateStr(new Date()),
@@ -170,6 +176,7 @@ export default function Sleep() {
         light_minutes: '',
         awake_minutes: '',
       });
+      setFormOpen(false);
       showSnackbar('Sleep entry saved!');
     } catch (error) {
       showSnackbar('Failed to save sleep data', 'error');
@@ -260,7 +267,14 @@ export default function Sleep() {
       >
         <Typography variant="h4">Sleep Analysis</Typography>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 1,
+          }}
+        >
           {(connected?.google_fit || connected?.garmin) && (
             <FormControl size="small" sx={{ minWidth: 110 }}>
               <InputLabel id="sync-days-label">Sync period</InputLabel>
@@ -319,223 +333,33 @@ export default function Sleep() {
               </span>
             </Tooltip>
           )}
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            // Without the saved data an entry could be overwritten unseen
+            disabled={loadFailed}
+            onClick={() => setFormOpen(true)}
+          >
+            Add entry
+          </Button>
         </Box>
       </Box>
 
       {loadFailed && <LoadError what="sleep" onRetry={fetchHistory} />}
 
-      {/* ── Top row: form left, chart right, same height ── */}
-      <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
-        <Grid size={{ xs: 12, md: 4 }} sx={{ display: 'flex' }}>
-          <Paper
-            sx={{
-              p: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              width: '100%',
-            }}
-          >
-            <Typography variant="h6" gutterBottom>
-              Add Sleep Entry
-            </Typography>
-            <form
-              onSubmit={handleSubmit}
-              style={{ display: 'flex', flexDirection: 'column', flex: 1 }}
-            >
-              <TextField
-                fullWidth
-                label="Date"
-                type="date"
-                name="date"
-                value={formData.date}
-                onChange={handleChange}
-                sx={{ mb: 2 }}
-                InputLabelProps={{ shrink: true }}
-                required
-              />
-              <Grid container spacing={2}>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Bedtime"
-                    type="time"
-                    name="bedtime"
-                    value={formData.bedtime}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                    InputLabelProps={{ shrink: true }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Wake Time"
-                    type="time"
-                    name="wake_time"
-                    value={formData.wake_time}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                    InputLabelProps={{ shrink: true }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="RHR (bpm)"
-                    name="rhr"
-                    type="number"
-                    value={formData.rhr}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="HRV (ms)"
-                    name="hrv"
-                    type="number"
-                    value={formData.hrv}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Sleep Score"
-                    name="sleep_score"
-                    type="number"
-                    value={formData.sleep_score}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Temp Dev (°C)"
-                    name="temp_dev"
-                    type="number"
-                    inputProps={{ step: '0.01' }}
-                    value={formData.temp_dev}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Deep (h:mm)"
-                    name="deep_sleep_minutes"
-                    placeholder="1:30"
-                    value={formData.deep_sleep_minutes}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="REM (h:mm)"
-                    name="rem_sleep_minutes"
-                    placeholder="1:15"
-                    value={formData.rem_sleep_minutes}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Light (h:mm)"
-                    name="light_minutes"
-                    placeholder="4:30"
-                    value={formData.light_minutes}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <TextField
-                    fullWidth
-                    label="Awake (h:mm)"
-                    name="awake_minutes"
-                    placeholder="0:45"
-                    value={formData.awake_minutes}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={4}>
-                  <TextField
-                    fullWidth
-                    label="Restorative %"
-                    name="restorative_sleep_percentage"
-                    type="number"
-                    value={formData.restorative_sleep_percentage}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={4}>
-                  <TextField
-                    fullWidth
-                    label="Movements"
-                    name="movements"
-                    type="number"
-                    value={formData.movements}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-                <Grid size={4}>
-                  <TextField
-                    fullWidth
-                    label="Toss & Turn"
-                    name="tosses_and_turns"
-                    type="number"
-                    value={formData.tosses_and_turns}
-                    onChange={handleChange}
-                    sx={{ mb: 2 }}
-                  />
-                </Grid>
-              </Grid>
-              <Box sx={{ mt: 'auto' }}>
-                <Button
-                  variant="contained"
-                  type="submit"
-                  fullWidth
-                  color="primary"
-                >
-                  Save Entry
-                </Button>
-              </Box>
-            </form>
-          </Paper>
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 8 }} sx={{ display: 'flex' }}>
-          <Paper
-            sx={{
-              p: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              width: '100%',
-            }}
-          >
-            <MetricTrend
-              title="Sleep Trends"
-              selectLabel="Select Statistic"
-              rows={history}
-              metrics={SLEEP_METRICS}
-              selected={selectedStat}
-              onSelect={setSelectedStat}
-            />
-            <AiInsights data={history.slice(-14)} contextType="sleep" />
-          </Paper>
-        </Grid>
-      </Grid>
+      <Paper sx={{ p: 2 }}>
+        <Box sx={{ height: 400, display: 'flex', flexDirection: 'column' }}>
+          <MetricTrend
+            title="Sleep Trends"
+            selectLabel="Select Statistic"
+            rows={history}
+            metrics={SLEEP_METRICS}
+            selected={selectedStat}
+            onSelect={setSelectedStat}
+          />
+        </Box>
+        <AiInsights data={history.slice(-14)} contextType="sleep" />
+      </Paper>
 
       <MetricOverview
         rows={history}
@@ -548,6 +372,179 @@ export default function Sleep() {
         metrics={SLEEP_METRICS}
         onDelete={handleDelete}
       />
+
+      <Dialog open={formOpen} onClose={() => setFormOpen(false)} maxWidth="sm">
+        <form onSubmit={handleSubmit}>
+          <DialogTitle>Sleep Entry</DialogTitle>
+          <DialogContent>
+            <TextField
+              fullWidth
+              label="Date"
+              type="date"
+              name="date"
+              value={formData.date}
+              onChange={handleChange}
+              sx={{ mt: 1, mb: 2 }}
+              InputLabelProps={{ shrink: true }}
+              required
+            />
+            <Grid container spacing={2}>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Bedtime"
+                  type="time"
+                  name="bedtime"
+                  value={formData.bedtime}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                  InputLabelProps={{ shrink: true }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Wake Time"
+                  type="time"
+                  name="wake_time"
+                  value={formData.wake_time}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                  InputLabelProps={{ shrink: true }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="RHR (bpm)"
+                  name="rhr"
+                  type="number"
+                  value={formData.rhr}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="HRV (ms)"
+                  name="hrv"
+                  type="number"
+                  value={formData.hrv}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Sleep Score"
+                  name="sleep_score"
+                  type="number"
+                  value={formData.sleep_score}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Temp Dev (°C)"
+                  name="temp_dev"
+                  type="number"
+                  inputProps={{ step: '0.01' }}
+                  value={formData.temp_dev}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Deep (h:mm)"
+                  name="deep_sleep_minutes"
+                  placeholder="1:30"
+                  value={formData.deep_sleep_minutes}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="REM (h:mm)"
+                  name="rem_sleep_minutes"
+                  placeholder="1:15"
+                  value={formData.rem_sleep_minutes}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Light (h:mm)"
+                  name="light_minutes"
+                  placeholder="4:30"
+                  value={formData.light_minutes}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={6}>
+                <TextField
+                  fullWidth
+                  label="Awake (h:mm)"
+                  name="awake_minutes"
+                  placeholder="0:45"
+                  value={formData.awake_minutes}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={4}>
+                <TextField
+                  fullWidth
+                  label="Restorative %"
+                  name="restorative_sleep_percentage"
+                  type="number"
+                  value={formData.restorative_sleep_percentage}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={4}>
+                <TextField
+                  fullWidth
+                  label="Movements"
+                  name="movements"
+                  type="number"
+                  value={formData.movements}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+              <Grid size={4}>
+                <TextField
+                  fullWidth
+                  label="Toss & Turn"
+                  name="tosses_and_turns"
+                  type="number"
+                  value={formData.tosses_and_turns}
+                  onChange={handleChange}
+                  sx={{ mb: 2 }}
+                />
+              </Grid>
+            </Grid>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setFormOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="contained">
+              Save Entry
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
 
       <Snackbar
         open={snackbar.open}

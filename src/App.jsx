@@ -53,8 +53,32 @@ const drawerWidth = 240;
 const railWidth = 64;
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
+const menuItems = [
+  { text: 'Dashboard', icon: <DashboardIcon /> },
+  { text: 'Workouts', icon: <FitnessCenterIcon /> },
+  { text: 'Measurements', icon: <StraightenIcon /> },
+  { text: 'Photos', icon: <PhotoCameraIcon /> },
+  { text: 'Sleep', icon: <BedtimeIcon /> },
+  { text: 'Activity', icon: <DirectionsWalkIcon /> },
+  { text: 'Mental Health', icon: <PsychologyIcon /> },
+  { text: 'Nutrition', icon: <RestaurantIcon /> },
+  { text: 'Stat Builder', icon: <CasinoIcon /> },
+  { text: 'ToDo', icon: <AssignmentIcon /> },
+  { text: 'Connections', icon: <SyncIcon /> },
+];
+
+// The page is kept in the address (#/mental-health), so that refresh, Back and
+// bookmarks work. After the # because the server only knows one page.
+const addressOf = (tab) => `#/${tab.toLowerCase().replace(/ /g, '-')}`;
+const tabFromAddress = () =>
+  menuItems.find((item) => addressOf(item.text) === window.location.hash)
+    ?.text || 'Dashboard';
+const goTo = (tab) => {
+  window.location.hash = addressOf(tab);
+};
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('Dashboard');
+  const [activeTab, setActiveTab] = useState(tabFromAddress);
   const [mode, setMode] = useState(
     () => localStorage.getItem('color_mode') || 'dark'
   );
@@ -67,6 +91,12 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [hoverOpen, setHoverOpen] = useState(false);
   const isMobile = useMediaQuery('(max-width:899px)');
+
+  useEffect(() => {
+    const onAddressChange = () => setActiveTab(tabFromAddress());
+    window.addEventListener('hashchange', onAddressChange);
+    return () => window.removeEventListener('hashchange', onAddressChange);
+  }, []);
 
   const effectiveWidth = useMemo(() => {
     if (isMobile) return 0;
@@ -141,7 +171,7 @@ export default function App() {
     if (tab === 'Photos' && params.date) {
       setActivePhotoDate(params.date);
     }
-    setActiveTab(tab);
+    goTo(tab);
     if (isMobile) setMobileOpen(false);
   };
 
@@ -162,7 +192,7 @@ export default function App() {
             onNavigate={handleNavigate}
             onStartWorkout={(day, date) => {
               setActiveWorkoutDay({ ...day, selectedDate: date });
-              setActiveTab('Workouts');
+              goTo('Workouts');
             }}
           />
         );
@@ -201,20 +231,6 @@ export default function App() {
         return <Typography variant="h4">Welcome</Typography>;
     }
   };
-
-  const menuItems = [
-    { text: 'Dashboard', icon: <DashboardIcon /> },
-    { text: 'Workouts', icon: <FitnessCenterIcon /> },
-    { text: 'Measurements', icon: <StraightenIcon /> },
-    { text: 'Photos', icon: <PhotoCameraIcon /> },
-    { text: 'Sleep', icon: <BedtimeIcon /> },
-    { text: 'Activity', icon: <DirectionsWalkIcon /> },
-    { text: 'Mental Health', icon: <PsychologyIcon /> },
-    { text: 'Nutrition', icon: <RestaurantIcon /> },
-    { text: 'Stat Builder', icon: <CasinoIcon /> },
-    { text: 'ToDo', icon: <AssignmentIcon /> },
-    { text: 'Connections', icon: <SyncIcon /> },
-  ];
 
   if (isCheckingAuth) {
     return (
@@ -366,7 +382,7 @@ export default function App() {
                   <ListItemButton
                     selected={activeTab === item.text}
                     onClick={() => {
-                      setActiveTab(item.text);
+                      goTo(item.text);
                       setMobileOpen(false);
                     }}
                   >
@@ -405,7 +421,7 @@ export default function App() {
                   <ListItem key={item.text} disablePadding>
                     <ListItemButton
                       selected={activeTab === item.text}
-                      onClick={() => setActiveTab(item.text)}
+                      onClick={() => goTo(item.text)}
                       sx={{
                         justifyContent:
                           effectiveWidth === railWidth
