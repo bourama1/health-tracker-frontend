@@ -14,6 +14,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
@@ -25,9 +26,7 @@ export default function Photos({ initialDate, onDateChange }) {
   const [selectedDate2, setSelectedDate2] = useState('');
   const [photos1, setPhotos1] = useState(null);
   const [photos2, setPhotos2] = useState(null);
-  const [uploadDate, setUploadDate] = useState(
-    new Date().toISOString().split('T')[0]
-  );
+  const [uploadDate, setUploadDate] = useState(toDateStr(new Date()));
   const [isUploading, setIsUploading] = useState(false);
 
   // Set initial date from props if provided

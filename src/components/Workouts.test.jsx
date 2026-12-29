@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import Workouts from './Workouts';
 import api from '../api';
 
@@ -137,6 +143,49 @@ describe('Workouts Component', () => {
         })
       );
     });
+  });
+
+  test('saves only the ticked sets once any set is ticked', async () => {
+    render(<Workouts />);
+    fireEvent.click(await screen.findByText('Test Plan'));
+    fireEvent.click(await screen.findByText('Day 1'));
+    await screen.findByDisplayValue('Day 1');
+
+    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    fireEvent.click(screen.getByText(/Finish Workout/i));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0][1].logs).toEqual([
+      expect.objectContaining({ exercise_id: 'ex1', set_number: 2, reps: 10 }),
+    ]);
+  });
+
+  test('adds an ad-hoc workout to an existing plan', async () => {
+    api.put.mockResolvedValue({ data: {} });
+    render(<Workouts />);
+    await screen.findByText('Test Plan');
+    fireEvent.click(screen.getByText('Empty Workout'));
+    fireEvent.click(await screen.findByText(/Add Exercise/i));
+    fireEvent.click(await screen.findByText('Add Exercise 1'));
+    fireEvent.change((await screen.findAllByRole('spinbutton'))[0], {
+      target: { value: '60' },
+    });
+    fireEvent.click(screen.getByText(/Finish Workout/i));
+
+    const choose = (combobox, option) => {
+      fireEvent.mouseDown(combobox);
+      fireEvent.click(screen.getByRole('option', { name: option }));
+    };
+    const dialog = await screen.findByRole('dialog');
+    choose(within(dialog).getAllByRole('combobox')[0], 'Add to Existing Plan');
+    choose(within(dialog).getAllByRole('combobox')[1], 'Test Plan');
+    fireEvent.click(within(dialog).getByText('Save Plan'));
+
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    const [url, plan] = api.put.mock.calls[0];
+    expect(url).toBe('/api/workouts/plans/1');
+    expect(plan.days).toHaveLength(2);
+    expect(plan.days[1].exercises[0].exercise_id).toBe('ex1');
   });
 
   test('renders StatsPanel with stats data', async () => {

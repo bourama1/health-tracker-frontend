@@ -41,6 +41,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import Body from '../vendor/body-highlighter';
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 import { BODY_MAP_MAPPING } from '../constants/muscles';
 
 const DAYS_OF_WEEK = [
@@ -259,14 +260,6 @@ function MuscleReadiness({ day, lastTrainedMuscles }) {
   );
 }
 
-const toDateString = (date) => {
-  const d = new Date(date);
-  const year = d.getFullYear();
-  const month = (d.getMonth() + 1).toString().padStart(2, '0');
-  const day = d.getDate().toString().padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
 export default function Dashboard({
   onNavigate,
   onStartWorkout,
@@ -274,7 +267,7 @@ export default function Dashboard({
 }) {
   const theme = useTheme();
   const [loading, setLoading] = useState(true);
-  const [activeDateStr, setActiveDateStr] = useState(toDateString(today));
+  const [activeDateStr, setActiveDateStr] = useState(toDateStr(today));
   const [currentMonth, setCurrentMonth] = useState(new Date(today));
 
   const [allData, setAllData] = useState({
@@ -370,7 +363,9 @@ export default function Dashboard({
         axios.get('/api/mental-health'),
         axios.get('/api/nutrition/summary'),
         axios.get('/api/mental-health/journal'),
-        axios.get('/api/stat-builder/data'),
+        axios.get('/api/stat-builder/data', {
+          params: { today: toDateStr(new Date()) },
+        }),
         axios.get(
           `/api/stat-builder/logs?from=${activeDateStr}&to=${activeDateStr}`
         ),
@@ -1222,7 +1217,7 @@ export default function Dashboard({
                   <AssignmentIcon sx={{ fontSize: 18, color: '#42a5f5' }} />
                   <Typography variant="subtitle2" fontWeight="bold">
                     Tasks due{' '}
-                    {activeDateStr === toDateString(new Date())
+                    {activeDateStr === toDateStr(new Date())
                       ? 'today'
                       : `on ${new Date(activeDateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
                   </Typography>
@@ -2115,10 +2110,13 @@ export default function Dashboard({
                                         { skill_id: sk.id, date: activeDateStr }
                                       );
                                     } else {
-                                      await axios.post('/api/stat-builder/log', {
-                                        skill_id: sk.id,
-                                        date: activeDateStr,
-                                      });
+                                      await axios.post(
+                                        '/api/stat-builder/log',
+                                        {
+                                          skill_id: sk.id,
+                                          date: activeDateStr,
+                                        }
+                                      );
                                     }
                                     await refreshLogs();
                                   } catch (e) {

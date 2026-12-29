@@ -41,6 +41,7 @@ import {
   Cell,
 } from 'recharts';
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 
 const MEAL_NAMES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 
@@ -79,10 +80,8 @@ const EMPTY_FORM = {
 };
 
 export default function Nutrition() {
-  const todayStr = new Date().toISOString().split('T')[0];
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000)
-    .toISOString()
-    .split('T')[0];
+  const todayStr = toDateStr(new Date());
+  const thirtyDaysAgo = toDateStr(new Date(Date.now() - 30 * 86400000));
 
   const [meals, setMeals] = useState([]);
   const [diaries, setDiaries] = useState([]);

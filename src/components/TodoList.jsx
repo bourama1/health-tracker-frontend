@@ -34,6 +34,7 @@ import StarIcon from '@mui/icons-material/Star';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 
 const STAT_CONFIG = [
   { key: 'strength', label: 'Strength', color: '#e53935', icon: '💪' },
@@ -83,7 +84,7 @@ export default function TodoList() {
       );
       let data = res.data;
       if (filter === 'overdue') {
-        const today = new Date().toISOString().split('T')[0];
+        const today = toDateStr(new Date());
         data = data.filter(
           (t) => t.due_date && t.due_date < today && t.completed === 0
         );

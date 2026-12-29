@@ -36,6 +36,7 @@ import {
 } from 'recharts';
 
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 import AiInsights from './AiInsights';
 import {
   addTrendline,
@@ -136,7 +137,7 @@ export default function Sleep() {
   const [loading, setLoading] = useState(true);
   const [selectedStat, setSelectedStat] = useState('rhr');
   const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
+    date: toDateStr(new Date()),
     bedtime: '',
     wake_time: '',
     rhr: '',
