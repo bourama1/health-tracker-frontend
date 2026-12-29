@@ -53,6 +53,25 @@ export default function Connections() {
     }
   };
 
+  const syncFood = async () => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const { data } = await axios.post(
+        `/api/fit/sync-food?days=90&tz=${encodeURIComponent(tz)}`
+      );
+      setMessage({ severity: 'success', text: data.message });
+    } catch (err) {
+      setMessage({
+        severity: 'error',
+        text: err.response?.data?.error || 'Failed to sync food',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (!settings) return <CircularProgress />;
 
   return (
@@ -124,7 +143,7 @@ export default function Connections() {
         </Box>
       </Source>
 
-      <Source title="Google Fit" connected={settings.google_fit}>
+      <Source title="Google Fit: sleep" connected={settings.google_fit}>
         <Typography variant="body2" sx={{ mb: 1 }}>
           Sleep from the Google account you log in with. If Garmin records your
           sleep, turn this off: both write to the same night.
@@ -142,8 +161,36 @@ export default function Connections() {
               }
             />
           }
-          label="Sync Google Fit"
+          label="Sync sleep"
         />
+      </Source>
+
+      <Source title="Google Fit: food" connected={settings.google_fit_food}>
+        <Typography variant="body2" sx={{ mb: 1 }}>
+          Meals that a food app such as Fitia saves to Google Fit. If you logged
+          in before this was added, log out and in again once and allow access
+          to your nutrition data.
+        </Typography>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={settings.google_fit_food}
+              disabled={saving}
+              onChange={(e) =>
+                save(
+                  { google_fit_food: e.target.checked },
+                  `Food sync is ${e.target.checked ? 'on' : 'off'}`
+                )
+              }
+            />
+          }
+          label="Sync food"
+        />
+        {settings.google_fit_food && (
+          <Button variant="outlined" disabled={saving} onClick={syncFood}>
+            Sync the last 90 days
+          </Button>
+        )}
       </Source>
 
       <Source title="MyFitnessPal" connected={!!settings.mfp_username}>
