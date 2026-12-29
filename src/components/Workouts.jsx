@@ -55,6 +55,7 @@ import {
 } from 'recharts';
 import ExerciseLibrary from './ExerciseLibrary';
 import AiInsights from './AiInsights';
+import EditWorkoutDialog from './EditWorkoutDialog';
 
 // Builds a single readable summary of an exercise's prescription, e.g.
 // "4 x 6-8 reps · RPE 8 · Rest 180s · Tempo 3-1-1-0". Used anywhere a
@@ -1890,13 +1891,18 @@ function StatsPanel() {
 function HistoryPanel() {
   const [history, setHistory] = useState([]);
   const [progressEx, setProgressEx] = useState(null);
+  const [editing, setEditing] = useState(null);
 
-  useEffect(() => {
+  const fetchHistory = useCallback(() => {
     axios
       .get('/api/workouts/sessions?limit=30')
       .then((r) => setHistory(r.data))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
 
   return (
     <Box>
@@ -1951,96 +1957,108 @@ function HistoryPanel() {
               </Box>
             </AccordionSummary>
             <AccordionDetails>
+              <Button
+                size="small"
+                startIcon={<EditIcon />}
+                onClick={() => setEditing(session)}
+                sx={{ mb: 1 }}
+              >
+                Edit
+              </Button>
               {session.notes && (
                 <Typography
                   variant="body2"
                   color="text.secondary"
-                  sx={{ mb: 1, fontStyle: 'italic' }}
+                  sx={{ mb: 1, fontStyle: 'italic', whiteSpace: 'pre-line' }}
                 >
                   "{session.notes}"
                 </Typography>
               )}
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Exercise</TableCell>
-                      <TableCell align="right">Sets</TableCell>
-                      <TableCell align="right">Best Set</TableCell>
-                      <TableCell align="right">Volume</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {exerciseSummary.map((ex, i) => {
-                      const bestSet = ex.sets.reduce(
-                        (best, s) =>
-                          !best || s.weight > best.weight ? s : best,
-                        null
-                      );
-                      const volume = ex.sets.reduce(
-                        (sum, s) => sum + (s.weight || 0) * (s.reps || 0),
-                        0
-                      );
-                      return (
-                        <TableRow
-                          key={i}
-                          hover
-                          sx={{ cursor: 'pointer' }}
-                          onClick={() =>
-                            setProgressEx({
-                              id: ex.sets[0].exercise_id,
-                              name: ex.name,
-                            })
-                          }
-                        >
-                          <TableCell>
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 0.5,
-                              }}
-                            >
-                              {ex.name}
-                              {ex.hasPR && (
-                                <EmojiEventsIcon
-                                  fontSize="inherit"
-                                  color="warning"
-                                />
-                              )}
-                            </Box>
-                            {ex.sets.some((s) => s.notes) && (
-                              <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                display="block"
-                                sx={{ fontStyle: 'italic', ml: 1 }}
+              {exerciseSummary.length > 0 && (
+                <TableContainer>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Exercise</TableCell>
+                        <TableCell align="right">Sets</TableCell>
+                        <TableCell align="right">Best Set</TableCell>
+                        <TableCell align="right">Volume</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {exerciseSummary.map((ex, i) => {
+                        const bestSet = ex.sets.reduce(
+                          (best, s) =>
+                            !best || s.weight > best.weight ? s : best,
+                          null
+                        );
+                        const volume = ex.sets.reduce(
+                          (sum, s) => sum + (s.weight || 0) * (s.reps || 0),
+                          0
+                        );
+                        return (
+                          <TableRow
+                            key={i}
+                            hover
+                            sx={{ cursor: 'pointer' }}
+                            onClick={() =>
+                              setProgressEx({
+                                id: ex.sets[0].exercise_id,
+                                name: ex.name,
+                              })
+                            }
+                          >
+                            <TableCell>
+                              <Box
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 0.5,
+                                }}
                               >
-                                {Array.from(
-                                  new Set(
-                                    ex.sets
-                                      .filter((s) => s.notes)
-                                      .map((s) => s.notes)
-                                  )
-                                ).join('; ')}
-                              </Typography>
-                            )}
-                          </TableCell>
-                          <TableCell align="right">{ex.sets.length}</TableCell>
-                          <TableCell align="right">
-                            {bestSet
-                              ? `${bestSet.weight ?? '—'} kg × ${bestSet.reps ?? '—'}`
-                              : '—'}
-                          </TableCell>
-                          <TableCell align="right">
-                            {Math.round(volume)} kg
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
+                                {ex.name}
+                                {ex.hasPR && (
+                                  <EmojiEventsIcon
+                                    fontSize="inherit"
+                                    color="warning"
+                                  />
+                                )}
+                              </Box>
+                              {ex.sets.some((s) => s.notes) && (
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  display="block"
+                                  sx={{ fontStyle: 'italic', ml: 1 }}
+                                >
+                                  {Array.from(
+                                    new Set(
+                                      ex.sets
+                                        .filter((s) => s.notes)
+                                        .map((s) => s.notes)
+                                    )
+                                  ).join('; ')}
+                                </Typography>
+                              )}
+                            </TableCell>
+                            <TableCell align="right">
+                              {ex.sets.length}
+                            </TableCell>
+                            <TableCell align="right">
+                              {bestSet
+                                ? `${bestSet.weight ?? '—'} kg × ${bestSet.reps ?? '—'}`
+                                : '—'}
+                            </TableCell>
+                            <TableCell align="right">
+                              {Math.round(volume)} kg
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
             </AccordionDetails>
           </Accordion>
         );
@@ -2052,6 +2070,16 @@ function HistoryPanel() {
           exerciseName={progressEx.name}
           open={!!progressEx}
           onClose={() => setProgressEx(null)}
+        />
+      )}
+      {editing && (
+        <EditWorkoutDialog
+          session={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            fetchHistory();
+          }}
         />
       )}
       <AiInsights data={history} contextType="workout history" />

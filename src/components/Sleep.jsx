@@ -106,6 +106,13 @@ const sleepStatsOptions = [
     color: '#ff4444',
     better: 'lower',
   },
+  { label: 'SpO2 (%)', value: 'spo2', color: '#26c6da', better: 'higher' },
+  {
+    label: 'Breaths/min',
+    value: 'respiration',
+    color: '#8d6e63',
+    better: 'lower',
+  },
   {
     label: 'Deep Sleep (mins)',
     value: 'deep_sleep_minutes',
@@ -154,7 +161,7 @@ export default function Sleep() {
   });
 
   const [syncing, setSyncing] = useState(false);
-  const [syncingUh, setSyncingUh] = useState(false);
+  const [syncingGarmin, setSyncingGarmin] = useState(false);
   const [syncDays, setSyncDays] = useState(30);
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -371,17 +378,20 @@ export default function Sleep() {
     }
   };
 
-  const handleUltrahumanSync = async () => {
-    setSyncingUh(true);
+  const handleGarminSync = async () => {
+    setSyncingGarmin(true);
     try {
-      const response = await axios.get(`/api/ultrahuman/sync?days=${syncDays}`);
-      showSnackbar(response.data.message, 'success');
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const { data } = await axios.post(
+        `/api/garmin/sync?days=${syncDays}&tz=${encodeURIComponent(tz)}`
+      );
+      showSnackbar(data.message, data.failed.length ? 'warning' : 'success');
       fetchHistory();
     } catch (err) {
       const msg = err.response?.data?.error || 'Sync failed. Please try again.';
       showSnackbar(msg, 'error');
     } finally {
-      setSyncingUh(false);
+      setSyncingGarmin(false);
     }
   };
 
@@ -451,7 +461,7 @@ export default function Sleep() {
                   syncing ? <CircularProgress size={16} /> : <SyncIcon />
                 }
                 onClick={handleGoogleFitSync}
-                disabled={syncing || syncingUh}
+                disabled={syncing || syncingGarmin}
                 sx={{ whiteSpace: 'nowrap' }}
               >
                 {syncing ? 'Syncing…' : 'Sync Google Fit'}
@@ -459,19 +469,19 @@ export default function Sleep() {
             </span>
           </Tooltip>
 
-          <Tooltip title="Sync with Ultrahuman">
+          <Tooltip title="Sync with Garmin">
             <span>
               <Button
                 variant="outlined"
                 color="secondary"
                 startIcon={
-                  syncingUh ? <CircularProgress size={16} /> : <SyncIcon />
+                  syncingGarmin ? <CircularProgress size={16} /> : <SyncIcon />
                 }
-                onClick={handleUltrahumanSync}
-                disabled={syncing || syncingUh}
+                onClick={handleGarminSync}
+                disabled={syncing || syncingGarmin}
                 sx={{ whiteSpace: 'nowrap' }}
               >
-                {syncingUh ? 'Syncing…' : 'Sync Ultrahuman'}
+                {syncingGarmin ? 'Syncing…' : 'Sync Garmin'}
               </Button>
             </span>
           </Tooltip>

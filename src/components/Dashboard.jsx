@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   Box,
   Typography,
@@ -286,7 +292,8 @@ export default function Dashboard({
   const [sbSkills, setSbSkills] = useState([]);
   const [sbLogs, setSbLogs] = useState([]);
   const [syncing, setSyncing] = useState(false);
-  const [syncingUh, setSyncingUh] = useState(false);
+  const [syncingGarmin, setSyncingGarmin] = useState(false);
+  const watchSynced = useRef(false);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -336,7 +343,6 @@ export default function Dashboard({
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
     try {
       const [
         sleepRes,
@@ -410,15 +416,24 @@ export default function Dashboard({
       .catch(() => {});
   }, []);
 
+  // The sync takes a while: afterwards, reload the day that is open by then
+  const latestFetch = useRef(fetchData);
   useEffect(() => {
+    latestFetch.current = fetchData;
     fetchData();
     const autoSync = async () => {
       try {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const tasks = [
-          axios.post(`/api/fit/sync-sleep?days=2&tz=${encodeURIComponent(tz)}`),
-          axios.get(`/api/ultrahuman/sync?days=2`),
-        ];
+        const firstRun = !watchSynced.current;
+        watchSynced.current = true;
+        const tasks = [];
+        if (firstRun) {
+          tasks.push(
+            axios.post(
+              `/api/fit/sync-sleep?days=2&tz=${encodeURIComponent(tz)}`
+            )
+          );
+        }
         // Auto-import MFP for selected date if username saved
         if (mfpUsername) {
           tasks.push(
@@ -430,7 +445,13 @@ export default function Dashboard({
           );
         }
         await Promise.allSettled(tasks);
-        fetchData();
+        // After Google Fit, so that Garmin data wins
+        if (firstRun) {
+          await axios
+            .post(`/api/garmin/sync?days=7&tz=${encodeURIComponent(tz)}`)
+            .catch(() => {});
+        }
+        latestFetch.current();
       } catch (e) {
         console.warn('Dashboard auto-sync failed:', e);
       }
@@ -502,16 +523,22 @@ export default function Dashboard({
     }
   };
 
-  const handleSyncUltrahuman = async () => {
-    setSyncingUh(true);
+  const handleSyncGarmin = async () => {
+    setSyncingGarmin(true);
     try {
-      await axios.get(`/api/ultrahuman/sync?days=7`);
-      showSnackbar('Ultrahuman synced successfully');
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const { data } = await axios.post(
+        `/api/garmin/sync?days=7&tz=${encodeURIComponent(tz)}`
+      );
+      showSnackbar(data.message, data.failed?.length ? 'warning' : 'success');
       fetchData();
     } catch (error) {
-      showSnackbar('Failed to sync Ultrahuman', 'error');
+      showSnackbar(
+        error.response?.data?.error || 'Failed to sync Garmin',
+        'error'
+      );
     } finally {
-      setSyncingUh(false);
+      setSyncingGarmin(false);
     }
   };
 
@@ -1663,11 +1690,11 @@ export default function Dashboard({
                         size="small"
                         variant="outlined"
                         color="secondary"
-                        onClick={handleSyncUltrahuman}
-                        disabled={syncingUh}
-                        aria-label="Sync UH"
+                        onClick={handleSyncGarmin}
+                        disabled={syncingGarmin}
+                        aria-label="Sync Garmin"
                       >
-                        Sync UH
+                        Sync Garmin
                       </Button>
                     </Box>
                   </Box>
@@ -1731,12 +1758,14 @@ export default function Dashboard({
                           value: minutesToHm(activeData.sleep.awake_minutes),
                         },
                         {
-                          label: 'Mvmnts',
-                          value: activeData.sleep.movements ?? '-',
+                          label: 'SpO2',
+                          value: activeData.sleep.spo2
+                            ? `${Math.round(activeData.sleep.spo2)}%`
+                            : '-',
                         },
                         {
-                          label: 'T&T',
-                          value: activeData.sleep.tosses_and_turns ?? '-',
+                          label: 'Breaths/min',
+                          value: activeData.sleep.respiration ?? '-',
                         },
                         {
                           label: 'Bed',
@@ -1745,6 +1774,22 @@ export default function Dashboard({
                         {
                           label: 'Wake',
                           value: activeData.sleep.wake_time || '-',
+                        },
+                        {
+                          label: 'Stress',
+                          value: activeData.activity?.stress ?? '-',
+                        },
+                        {
+                          label: 'Lowest battery',
+                          value: activeData.activity?.body_battery_low ?? '-',
+                        },
+                        {
+                          label: 'Calories',
+                          value: activeData.activity?.calories ?? '-',
+                        },
+                        {
+                          label: 'Active min',
+                          value: activeData.activity?.active_minutes ?? '-',
                         },
                       ].map((item, idx) => (
                         <Grid key={idx} size={4}>
