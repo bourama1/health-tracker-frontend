@@ -184,7 +184,11 @@ export default function TodoList() {
 
   const handleComplete = async (task) => {
     try {
-      const res = await axios.post(`/api/todo/tasks/${task.id}/complete`);
+      const res = await axios.post(
+        `/api/todo/tasks/${task.id}/complete`,
+        null,
+        { params: { today: toDateStr(new Date()) } }
+      );
       fetchTasks();
       const xpMsg = `+${res.data.xpGained} XP`;
       const statMsg = task.rewards
