@@ -3,7 +3,7 @@ import Photos from './Photos';
 import axios from '../api';
 import Notices from './Notices';
 
-jest.mock('../api');
+vi.mock('../api');
 
 const mockDates = [{ date: '2023-01-01' }, { date: '2023-01-15' }];
 const mockPhotos = {
@@ -31,7 +31,7 @@ describe('Photos Component', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('renders correctly and fetches dates when authenticated', async () => {

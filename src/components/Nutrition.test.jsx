@@ -3,7 +3,7 @@ import Nutrition from './Nutrition';
 import api from '../api';
 import { toDateStr } from '../utils/date';
 
-jest.mock('../api');
+vi.mock('../api');
 
 const profile = {
   sex: 'male',

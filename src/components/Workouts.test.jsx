@@ -9,24 +9,26 @@ import Workouts from './Workouts';
 import api from '../api';
 import Notices from './Notices';
 
-jest.mock('../api');
+vi.mock('../api');
 
 // Mock ExerciseLibrary to decouple Workouts tests from ExerciseLibrary internals
-jest.mock('./ExerciseLibrary', () => ({ onAddExercise, showAdd }) => (
-  <div data-testid="mock-exercise-library">
-    <button
-      onClick={() =>
-        onAddExercise?.({
-          id: 'ex1',
-          name: 'Exercise 1',
-          primary_muscles: 'chest',
-        })
-      }
-    >
-      Add Exercise 1
-    </button>
-  </div>
-));
+vi.mock('./ExerciseLibrary', () => ({
+  default: ({ onAddExercise, showAdd }) => (
+    <div data-testid="mock-exercise-library">
+      <button
+        onClick={() =>
+          onAddExercise?.({
+            id: 'ex1',
+            name: 'Exercise 1',
+            primary_muscles: 'chest',
+          })
+        }
+      >
+        Add Exercise 1
+      </button>
+    </div>
+  ),
+}));
 
 const mockPlans = [
   {
@@ -80,7 +82,7 @@ describe('Workouts Component', () => {
 
   afterEach(() => {
     localStorage.clear();
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('renders workout plans', async () => {

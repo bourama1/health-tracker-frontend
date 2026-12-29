@@ -9,7 +9,7 @@ import {
 import ExerciseLibrary from './ExerciseLibrary';
 import axios from '../api';
 
-jest.mock('../api');
+vi.mock('../api');
 
 const mockFilters = {
   muscles: ['Chest', 'Back', 'Legs'],
@@ -30,7 +30,7 @@ const mockExercises = Array.from({ length: 50 }, (_, i) => ({
 
 describe('ExerciseLibrary Component', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     axios.get.mockImplementation((url) => {
       if (url === '/api/workouts/exercises/filters') {
         return Promise.resolve({ data: mockFilters });
@@ -55,10 +55,10 @@ describe('ExerciseLibrary Component', () => {
 
   afterEach(() => {
     act(() => {
-      jest.runOnlyPendingTimers();
+      vi.runOnlyPendingTimers();
     });
-    jest.useRealTimers();
-    jest.clearAllMocks();
+    vi.useRealTimers();
+    vi.clearAllMocks();
   });
 
   test('renders search and filters, and fetches data', async () => {
@@ -93,7 +93,7 @@ describe('ExerciseLibrary Component', () => {
     );
 
     act(() => {
-      jest.advanceTimersByTime(300);
+      vi.advanceTimersByTime(300);
     });
 
     await waitFor(() => {
@@ -113,7 +113,7 @@ describe('ExerciseLibrary Component', () => {
     fireEvent.click(chestChip);
 
     act(() => {
-      jest.advanceTimersByTime(300);
+      vi.advanceTimersByTime(300);
     });
 
     await waitFor(() => {

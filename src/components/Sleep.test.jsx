@@ -9,10 +9,10 @@ import Sleep from './Sleep';
 import api from '../api';
 import Notices from './Notices';
 
-jest.mock('../api');
+vi.mock('../api');
 
 // Mock Recharts
-jest.mock('recharts', () => {
+vi.mock('recharts', () => {
   return {
     ResponsiveContainer: ({ children }) => (
       <div style={{ width: 800, height: 400 }}>{children}</div>
@@ -66,7 +66,7 @@ describe('Sleep Component', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('renders sleep history table with data', async () => {

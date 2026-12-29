@@ -18,7 +18,8 @@ import { notify } from './Notices';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+const API_BASE_URL =
+  import.meta.env.REACT_APP_API_URL || 'http://localhost:5000';
 
 export default function Photos({ initialDate, onDateChange }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);

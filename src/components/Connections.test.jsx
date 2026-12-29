@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Connections from './Connections';
 import api from '../api';
 
-jest.mock('../api');
+vi.mock('../api');
 
 const off = {
   mfp_username: '',

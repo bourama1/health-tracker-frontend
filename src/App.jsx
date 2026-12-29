@@ -52,7 +52,8 @@ import Notices from './components/Notices';
 
 const drawerWidth = 240;
 const railWidth = 64;
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+const API_BASE_URL =
+  import.meta.env.REACT_APP_API_URL || 'http://localhost:5000';
 
 const menuItems = [
   { text: 'Dashboard', icon: <DashboardIcon /> },
