@@ -753,7 +753,9 @@ export default function Dashboard({
       if (task.completed) {
         await axios.post(`/api/todo/tasks/${task.id}/uncomplete`);
       } else {
-        await axios.post(`/api/todo/tasks/${task.id}/complete`);
+        await axios.post(`/api/todo/tasks/${task.id}/complete`, null, {
+          params: { today: toDateStr(new Date()) },
+        });
       }
       fetchData();
     } catch (error) {
