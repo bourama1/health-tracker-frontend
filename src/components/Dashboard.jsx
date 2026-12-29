@@ -452,12 +452,14 @@ export default function Dashboard({
       const firstRun = !watchSynced.current;
       watchSynced.current = true;
       const syncFit = firstRun && connected.google_fit;
+      const syncFood = firstRun && connected.google_fit_food;
       const syncGarmin = firstRun && connected.garmin;
       const username = connected.mfp_username;
-      if (!syncFit && !syncGarmin && !username) return;
+      if (!syncFit && !syncFood && !syncGarmin && !username) return;
       try {
         await Promise.allSettled([
           syncFit && axios.post(`/api/fit/sync-sleep?days=2&tz=${tz}`),
+          syncFood && axios.post(`/api/fit/sync-food?days=7&tz=${tz}`),
           username &&
             axios.post('/api/nutrition/mfp/import', {
               username,
