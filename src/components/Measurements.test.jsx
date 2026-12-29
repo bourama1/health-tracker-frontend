@@ -163,7 +163,7 @@ describe('Measurements Component', () => {
 
     render(<Measurements />);
 
-    const deleteButtons = await screen.findAllByLabelText('delete measurement');
+    const deleteButtons = await screen.findAllByLabelText('Delete 2023-01-01');
     fireEvent.click(deleteButtons[0]);
 
     expect(window.confirm).toHaveBeenCalled();

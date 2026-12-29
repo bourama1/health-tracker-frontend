@@ -49,6 +49,14 @@ import Body from '../vendor/body-highlighter';
 import axios from '../api';
 import useSyncSettings from '../utils/useSyncSettings';
 import { toDateStr } from '../utils/date';
+import {
+  ACTIVITY_METRICS,
+  MEASUREMENT_METRICS,
+  SLEEP_METRICS,
+  formatMetric,
+  metricsWithData,
+  withTotalSleep,
+} from '../utils/metrics';
 import { BODY_MAP_MAPPING } from '../constants/muscles';
 
 const DAYS_OF_WEEK = [
@@ -61,12 +69,33 @@ const DAYS_OF_WEEK = [
   'Saturday',
 ];
 
-const minutesToHm = (minutes) => {
-  if (minutes === null || minutes === undefined || minutes === '') return '-';
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return `${h}:${m.toString().padStart(2, '0')}`;
-};
+/** The figures this day has, whichever source they came from. */
+function MetricTiles({ metrics, row }) {
+  return (
+    <Grid container spacing={1}>
+      {metricsWithData(metrics, [row]).map((metric) => (
+        <Grid key={metric.value} size={4}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            display="block"
+            noWrap
+            sx={{ fontSize: '0.65rem' }}
+          >
+            {metric.short}
+          </Typography>
+          <Typography
+            variant="body2"
+            fontWeight="bold"
+            sx={{ fontSize: '0.8rem' }}
+          >
+            {formatMetric(metric, row[metric.value], { unit: true })}
+          </Typography>
+        </Grid>
+      ))}
+    </Grid>
+  );
+}
 
 function MuscleHighlight({ exercises, sessionLogs }) {
   const [view, setView] = useState('front');
@@ -1691,121 +1720,27 @@ export default function Dashboard({
                       )}
                     </Box>
                   </Box>
-                  {activeData.sleep ? (
-                    <Grid container spacing={1}>
-                      {[
-                        {
-                          label: 'Total',
-                          value: minutesToHm(
-                            (activeData.sleep.deep_sleep_minutes || 0) +
-                              (activeData.sleep.rem_sleep_minutes || 0) +
-                              (activeData.sleep.light_minutes || 0)
-                          ),
-                        },
-                        {
-                          label: 'Score',
-                          value: activeData.sleep.sleep_score || '-',
-                        },
-                        {
-                          label: 'Recovery',
-                          value: activeData.sleep.recovery_index || '-',
-                        },
-                        {
-                          label: 'RHR',
-                          value: activeData.sleep.rhr
-                            ? `${activeData.sleep.rhr} bpm`
-                            : '-',
-                        },
-                        {
-                          label: 'HRV',
-                          value: activeData.sleep.hrv
-                            ? `${activeData.sleep.hrv} ms`
-                            : '-',
-                        },
-                        {
-                          label: 'Rest. %',
-                          value:
-                            activeData.sleep.restorative_sleep_percentage !=
-                            null
-                              ? `${activeData.sleep.restorative_sleep_percentage}%`
-                              : '-',
-                        },
-                        {
-                          label: 'Deep',
-                          value: minutesToHm(
-                            activeData.sleep.deep_sleep_minutes
-                          ),
-                        },
-                        {
-                          label: 'REM',
-                          value: minutesToHm(
-                            activeData.sleep.rem_sleep_minutes
-                          ),
-                        },
-                        {
-                          label: 'Light',
-                          value: minutesToHm(activeData.sleep.light_minutes),
-                        },
-                        {
-                          label: 'Awake',
-                          value: minutesToHm(activeData.sleep.awake_minutes),
-                        },
-                        {
-                          label: 'SpO2',
-                          value: activeData.sleep.spo2
-                            ? `${Math.round(activeData.sleep.spo2)}%`
-                            : '-',
-                        },
-                        {
-                          label: 'Breaths/min',
-                          value: activeData.sleep.respiration ?? '-',
-                        },
-                        {
-                          label: 'Bed',
-                          value: activeData.sleep.bedtime || '-',
-                        },
-                        {
-                          label: 'Wake',
-                          value: activeData.sleep.wake_time || '-',
-                        },
-                        {
-                          label: 'Stress',
-                          value: activeData.activity?.stress ?? '-',
-                        },
-                        {
-                          label: 'Lowest battery',
-                          value: activeData.activity?.body_battery_low ?? '-',
-                        },
-                        {
-                          label: 'Calories',
-                          value: activeData.activity?.calories ?? '-',
-                        },
-                        {
-                          label: 'Active min',
-                          value: activeData.activity?.active_minutes ?? '-',
-                        },
-                      ].map((item, idx) => (
-                        <Grid key={idx} size={4}>
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            display="block"
-                            noWrap
-                            sx={{ fontSize: '0.65rem' }}
-                          >
-                            {item.label}
-                          </Typography>
-                          <Typography
-                            variant="body2"
-                            fontWeight="bold"
-                            sx={{ fontSize: '0.8rem' }}
-                          >
-                            {item.value}
-                          </Typography>
-                        </Grid>
-                      ))}
-                    </Grid>
-                  ) : (
+                  {activeData.sleep && (
+                    <MetricTiles
+                      metrics={SLEEP_METRICS}
+                      row={withTotalSleep(activeData.sleep)}
+                    />
+                  )}
+                  {activeData.activity && (
+                    <>
+                      <Typography
+                        variant="subtitle2"
+                        sx={{ mt: activeData.sleep ? 1.5 : 0, mb: 0.5 }}
+                      >
+                        Activity
+                      </Typography>
+                      <MetricTiles
+                        metrics={ACTIVITY_METRICS}
+                        row={activeData.activity}
+                      />
+                    </>
+                  )}
+                  {!activeData.sleep && !activeData.activity && (
                     <Typography variant="body2" color="text.secondary">
                       No data.
                     </Typography>
@@ -1847,77 +1782,10 @@ export default function Dashboard({
                     </Button>
                   </Box>
                   {activeData.measurements ? (
-                    <Grid container spacing={1}>
-                      {[
-                        {
-                          label: 'Weight',
-                          value: activeData.measurements.bodyweight,
-                          unit: 'kg',
-                        },
-                        {
-                          label: 'Body Fat',
-                          value: activeData.measurements.body_fat,
-                          unit: '%',
-                        },
-                        {
-                          label: 'VO2 Max',
-                          value: activeData.measurements.vo2_max,
-                          unit: '',
-                        },
-                        {
-                          label: 'Waist',
-                          value: activeData.measurements.waist,
-                          unit: 'cm',
-                        },
-                        {
-                          label: 'Chest',
-                          value: activeData.measurements.chest,
-                          unit: 'cm',
-                        },
-                        {
-                          label: 'Biceps',
-                          value: activeData.measurements.biceps,
-                          unit: 'cm',
-                        },
-                        {
-                          label: 'Forearm',
-                          value: activeData.measurements.forearm,
-                          unit: 'cm',
-                        },
-                        {
-                          label: 'Thigh',
-                          value: activeData.measurements.thigh,
-                          unit: 'cm',
-                        },
-                        {
-                          label: 'Calf',
-                          value: activeData.measurements.calf,
-                          unit: 'cm',
-                        },
-                      ]
-                        .filter((m) => m.value)
-                        .map((m, idx) => (
-                          <Grid key={idx} size={4}>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              display="block"
-                              noWrap
-                              sx={{ fontSize: '0.65rem' }}
-                            >
-                              {m.label}
-                            </Typography>
-                            <Typography
-                              variant="body2"
-                              fontWeight="bold"
-                              sx={{ fontSize: '0.8rem' }}
-                            >
-                              {m.value}
-                              {m.unit}
-                            </Typography>
-                          </Grid>
-                        ))}
-                    </Grid>
+                    <MetricTiles
+                      metrics={MEASUREMENT_METRICS}
+                      row={activeData.measurements}
+                    />
                   ) : (
                     <Typography variant="body2" color="text.secondary">
                       No data.
