@@ -168,7 +168,12 @@ describe('Workouts Component', () => {
     fireEvent.click(screen.getByText('Empty Workout'));
     fireEvent.click(await screen.findByText(/Add Exercise/i));
     fireEvent.click(await screen.findByText('Add Exercise 1'));
-    fireEvent.change((await screen.findAllByRole('spinbutton'))[0], {
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId('mock-exercise-library')
+      ).not.toBeInTheDocument()
+    );
+    fireEvent.change(screen.getByLabelText('Exercise 1 set 1 kg'), {
       target: { value: '60' },
     });
     fireEvent.click(screen.getByText(/Finish Workout/i));
