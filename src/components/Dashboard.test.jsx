@@ -64,6 +64,8 @@ const mockPhotoDates = [{ date: todayStr }];
 describe('Dashboard Component', () => {
   beforeEach(() => {
     api.get.mockImplementation((url) => {
+      if (url === '/api/user/settings')
+        return Promise.resolve({ data: { google_fit: true, garmin: true } });
       if (url === '/api/sleep') return Promise.resolve({ data: mockSleep });
       if (url === '/api/measurements')
         return Promise.resolve({ data: mockMeasurements });
@@ -101,6 +103,21 @@ describe('Dashboard Component', () => {
         .length
     ).toBeGreaterThan(2);
     expect(syncs()).toHaveLength(2);
+  });
+
+  test('syncs nothing when nothing is connected', async () => {
+    const answer = api.get.getMockImplementation();
+    api.get.mockImplementation((url) =>
+      url === '/api/user/settings'
+        ? Promise.resolve({ data: { google_fit: false, garmin: false } })
+        : answer(url)
+    );
+    render(<Dashboard onNavigate={() => {}} today={testDate} />);
+    await screen.findByText('Leg Day');
+
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.queryByText('Sync Garmin')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sync Fit')).not.toBeInTheDocument();
   });
 
   test('renders dashboard with calendar and data', async () => {
