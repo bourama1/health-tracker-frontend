@@ -43,6 +43,8 @@ import {
 import axios from '../api';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
+import { macroTargets } from '../utils/macroTargets';
+import NutritionProfileDialog from './NutritionProfileDialog';
 
 const MEAL_NAMES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 
@@ -89,6 +91,9 @@ export default function Nutrition() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [selectedDate, setSelectedDate] = useState(todayStr);
+  const [weight, setWeight] = useState(); // null = none saved yet
+  const [profile, setProfile] = useState(); // same
+  const [profileOpen, setProfileOpen] = useState(false);
   const [viewMode, setViewMode] = useState('daily');
 
   // Modal state
@@ -129,15 +134,29 @@ export default function Nutrition() {
     }
   }, [thirtyDaysAgo, todayStr]);
 
-  // Load saved MFP username
+  // Load saved MFP username and the details for the targets
   useEffect(() => {
     axios
       .get('/api/user/settings')
       .then((res) => {
         if (res.data.mfp_username) setMfpUsername(res.data.mfp_username);
+        setProfile(res.data.nutrition_profile || null);
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    axios
+      .get('/api/measurements')
+      .then((res) => {
+        const [last] = res.data
+          .filter((m) => m.bodyweight)
+          .sort((a, b) => b.date.localeCompare(a.date));
+        setWeight(last?.bodyweight ?? null);
+      })
+      .catch((err) => console.error('Error fetching weight:', err));
+  }, []);
+  const targets = macroTargets(weight, profile);
 
   useEffect(() => {
     fetchMeals();
@@ -469,39 +488,71 @@ export default function Nutrition() {
         >
           {/* Macro bars */}
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>
-              Macros
-            </Typography>
-            {macroDefs.map((m) => (
-              <Box key={m.key} sx={{ mb: 1 }}>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    mb: 0.5,
-                  }}
-                >
-                  <Typography variant="caption">{m.label}</Typography>
-                  <Typography
-                    variant="caption"
-                    fontWeight="bold"
-                    color={m.color}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                mb: 1,
+              }}
+            >
+              <Typography variant="h6">Macros</Typography>
+              {profile !== undefined && (
+                <Button size="small" onClick={() => setProfileOpen(true)}>
+                  {profile ? 'Change targets' : 'Set targets'}
+                </Button>
+              )}
+            </Box>
+            {[
+              {
+                key: 'calories',
+                label: 'Calories',
+                unit: 'kcal',
+                color: 'primary.main',
+              },
+              ...macroDefs,
+            ].map((m) => {
+              const target = targets?.[m.key];
+              const eaten = Math.round(dayTotals[m.key]);
+              return (
+                <Box key={m.key} sx={{ mb: 1 }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      mb: 0.5,
+                    }}
                   >
-                    {Math.round(dayTotals[m.key])}g
-                  </Typography>
+                    <Typography variant="caption">{m.label}</Typography>
+                    <Typography variant="caption" fontWeight="bold">
+                      {target ? `${eaten} / ${target}` : eaten} {m.unit}
+                    </Typography>
+                  </Box>
+                  {target && (
+                    <LinearProgress
+                      variant="determinate"
+                      aria-label={m.label}
+                      value={Math.min((eaten / target) * 100, 100)}
+                      sx={{
+                        height: 8,
+                        borderRadius: 4,
+                        bgcolor: 'action.hover',
+                        '& .MuiLinearProgress-bar': { bgcolor: m.color },
+                      }}
+                    />
+                  )}
                 </Box>
-                <LinearProgress
-                  variant="determinate"
-                  value={Math.min((dayTotals[m.key] / 100) * 100, 100)}
-                  sx={{
-                    height: 8,
-                    borderRadius: 4,
-                    bgcolor: 'action.hover',
-                    '& .MuiLinearProgress-bar': { bgcolor: m.color },
-                  }}
-                />
-              </Box>
-            ))}
+              );
+            })}
+            {weight !== undefined && profile !== undefined && (
+              <Typography variant="caption" color="text.secondary">
+                {targets
+                  ? `Daily targets for your last saved weight, ${weight} kg.`
+                  : profile
+                    ? 'Save your weight on the Measurements page to see daily targets.'
+                    : 'Set your targets to see how much of them you have eaten.'}
+              </Typography>
+            )}
           </Paper>
 
           {/* Chart */}
@@ -833,6 +884,19 @@ export default function Nutrition() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {profileOpen && (
+        <NutritionProfileDialog
+          profile={profile}
+          weight={weight}
+          onClose={() => setProfileOpen(false)}
+          onSaved={(saved) => {
+            setProfile(saved);
+            setProfileOpen(false);
+            showSnackbar('Targets saved');
+          }}
+        />
+      )}
 
       <Snackbar
         open={snackbar.open}
