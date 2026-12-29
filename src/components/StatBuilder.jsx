@@ -32,6 +32,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import TodayIcon from '@mui/icons-material/Today';
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 
 const STAT_CONFIG = [
   { key: 'strength', label: 'Strength', color: '#e53935', icon: '💪' },
@@ -43,14 +44,6 @@ const STAT_CONFIG = [
 ];
 
 const FREEZE_COLOR = '#4fc3f7';
-
-// Local-date-safe YYYY-MM-DD formatting (avoids UTC-shift bugs from toISOString).
-const toDateStr = (d) => {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-};
 
 const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
 
@@ -92,7 +85,9 @@ export default function StatBuilder() {
 
   const fetchData = useCallback(async () => {
     try {
-      const dataRes = await axios.get('/api/stat-builder/data');
+      const dataRes = await axios.get('/api/stat-builder/data', {
+        params: { today: toDateStr(new Date()) },
+      });
       setProfile(dataRes.data.profile);
       setStats(dataRes.data.stats);
       setSkills(
@@ -313,7 +308,8 @@ export default function StatBuilder() {
     const newDateStr = toDateStr(d);
     setSelectedDate(newDateStr);
     const newMonth = startOfMonth(d);
-    if (newMonth.getTime() !== currentMonth.getTime()) setCurrentMonth(newMonth);
+    if (newMonth.getTime() !== currentMonth.getTime())
+      setCurrentMonth(newMonth);
   };
 
   const selectedDateLabel = useMemo(() => {

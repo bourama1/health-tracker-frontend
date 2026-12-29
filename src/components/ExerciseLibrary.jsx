@@ -387,7 +387,7 @@ function ExerciseDetail({ exerciseId, open, onClose, onAddToDay, onDelete }) {
           </DialogContent>
           {onAddToDay && (
             <DialogActions>
-              {ex.id?.startsWith('custom-') && onDelete && (
+              {ex.is_mine && onDelete && (
                 <Button
                   color="error"
                   onClick={() => {
@@ -413,7 +413,7 @@ function ExerciseDetail({ exerciseId, open, onClose, onAddToDay, onDelete }) {
           )}
           {!onAddToDay && (
             <DialogActions>
-              {ex.id?.startsWith('custom-') && onDelete && (
+              {ex.is_mine && onDelete && (
                 <Button
                   color="error"
                   onClick={() => {
@@ -445,7 +445,7 @@ function ExerciseCard({ exercise, onClick, onAdd, showAdd, onEdit }) {
     .split(',')
     .map((m) => m.trim())
     .filter(Boolean);
-  const isCustom = exercise.id?.startsWith('custom-');
+  const isCustom = exercise.is_mine;
 
   return (
     <Paper

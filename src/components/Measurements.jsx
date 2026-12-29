@@ -33,6 +33,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 import AiInsights from './AiInsights';
 import {
   addTrendline,
@@ -74,7 +75,7 @@ export default function Measurements() {
   const [error, setError] = useState(null);
   const [selectedMeasurement, setSelectedMeasurement] = useState('bodyweight');
   const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
+    date: toDateStr(new Date()),
     bodyweight: '',
     body_fat: '',
     chest: '',

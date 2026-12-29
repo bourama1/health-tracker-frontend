@@ -31,6 +31,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 import { formatDateTick } from '../utils/chartUtils';
 
 const metrics = [
@@ -109,7 +110,7 @@ export default function MentalHealth() {
   const [error, setError] = useState(null);
   const [selectedMetric, setSelectedMetric] = useState('energy');
   const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
+    date: toDateStr(new Date()),
     energy: '',
     mood: '',
     composure: '',

@@ -41,6 +41,7 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import LibraryAddIcon from '@mui/icons-material/LibraryAdd';
 import SaveIcon from '@mui/icons-material/Save';
 import axios from '../api';
+import { toDateStr } from '../utils/date';
 import { addTrendline, calcDomain, formatDateTick } from '../utils/chartUtils';
 import {
   LineChart,
@@ -64,7 +65,7 @@ function formatExercisePrescription(ex) {
   const repsLabel =
     ex.reps_min || ex.reps_max
       ? `${ex.reps_min ?? '?'}${ex.reps_max ? `-${ex.reps_max}` : ''}`
-      : ex.reps ?? ex.default_reps;
+      : (ex.reps ?? ex.default_reps);
   if (sets && repsLabel) parts.push(`${sets} x ${repsLabel} reps`);
   else if (sets) parts.push(`${sets} sets`);
   else if (repsLabel) parts.push(`${repsLabel} reps`);
@@ -889,7 +890,7 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
   const [newDayName, setNewDayName] = useState('Day 1');
   const [sessionName, setSessionName] = useState(day?.name || '');
   const [selectedDate, setSelectedDate] = useState(
-    day?.selectedDate || new Date().toISOString().split('T')[0]
+    day?.selectedDate || toDateStr(new Date())
   );
 
   useEffect(() => {
@@ -905,58 +906,6 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
         .catch(() => {});
     }
   }, [day?.id]);
-
-  useEffect(() => {
-    const fetchLastPerformance = async () => {
-      if (localExercises.length === 0) return;
-      const exerciseIds = localExercises.map((ex) => ex.exercise_id).join(',');
-      try {
-        const response = await axios.get(
-          `/api/workouts/sessions/last-performance?exercise_ids=${exerciseIds}`
-        );
-        const lastPerf = response.data;
-
-        setLogs((prev) => {
-          const newLogs = { ...prev };
-          localExercises.forEach((ex) => {
-            if (newLogs[ex.exercise_id]) return; // Don't override if already has logs
-
-            const perf = lastPerf[ex.exercise_id];
-            if (perf && perf.length > 0) {
-              const numSets = Math.max(perf.length, ex.sets || 0);
-              newLogs[ex.exercise_id] = Array.from(
-                { length: numSets },
-                (_, i) => ({
-                  weight: perf[i]?.weight ?? (ex.weight || ''),
-                  reps: perf[i]?.reps ?? (ex.reps || ''),
-                  duration_seconds: perf[i]?.duration_seconds ?? '',
-                  rpe: perf[i]?.rpe ?? '',
-                  notes: perf[i]?.notes ?? '',
-                  completed: false,
-                })
-              );
-            } else if (!newLogs[ex.exercise_id]) {
-              newLogs[ex.exercise_id] = Array.from(
-                { length: ex.sets || 3 },
-                () => ({
-                  weight: ex.weight || '',
-                  reps: ex.reps || '',
-                  duration_seconds: '',
-                  rpe: '',
-                  notes: '',
-                  completed: false,
-                })
-              );
-            }
-          });
-          return newLogs;
-        });
-      } catch (err) {
-        console.error('Error fetching last performance:', err);
-      }
-    };
-    fetchLastPerformance();
-  }, [localExercises]);
 
   useEffect(() => {
     localExercises.forEach((ex) => {
@@ -1092,10 +1041,19 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
     }));
   };
 
+  // Sets start pre-filled from the template. Once any set is ticked, only the
+  // ticked ones count as done.
+  const doneSets = (exId) =>
+    Object.values(logs)
+      .flat()
+      .some((s) => s.completed)
+      ? logs[exId].filter((s) => s.completed)
+      : logs[exId];
+
   const handleSave = async () => {
     const flatLogs = [];
     Object.keys(logs).forEach((exId) => {
-      logs[exId].forEach((set, i) => {
+      doneSets(exId).forEach((set) => {
         if (
           set.weight !== '' ||
           set.reps !== '' ||
@@ -1106,7 +1064,7 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
         ) {
           flatLogs.push({
             exercise_id: exId,
-            set_number: i + 1,
+            set_number: logs[exId].indexOf(set) + 1,
             weight: set.weight !== '' ? parseFloat(set.weight) : null,
             reps: set.reps !== '' ? parseInt(set.reps) : null,
             duration_seconds:
@@ -1141,7 +1099,7 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
       } else {
         // Check for template updates
         const newDayExercises = localExercises.map((ex) => {
-          const sessionSets = logs[ex.exercise_id].filter(
+          const sessionSets = doneSets(ex.exercise_id).filter(
             (s) => s.weight !== '' || s.reps !== ''
           );
           if (sessionSets.length === 0) return ex;
@@ -1188,7 +1146,7 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
 
     try {
       const planExercises = localExercises.map((ex) => {
-        const sessionSets = logs[ex.exercise_id].filter(
+        const sessionSets = doneSets(ex.exercise_id).filter(
           (s) => s.weight !== '' || s.reps !== '' || s.duration_seconds !== ''
         );
         const firstSet = sessionSets[0] || {};
@@ -1219,8 +1177,8 @@ function ActiveWorkout({ day, onSaved, onCancel, plans, onFetchPlans }) {
         });
       } else {
         // Add to existing
-        const { data: existingPlan } = await axios.get(
-          `/api/workouts/plans/${selectedPlanId}`
+        const existingPlan = plans.find(
+          (p) => String(p.id) === String(selectedPlanId)
         );
         const updatedPlan = {
           ...existingPlan,
