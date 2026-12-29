@@ -274,6 +274,7 @@ export default function TodoList() {
         <Box sx={{ p: 1.5, flex: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
             <IconButton
+              aria-label={`${task.completed ? 'Undo' : 'Complete'} ${task.title}`}
               size="small"
               onClick={() =>
                 task.completed ? handleUncomplete(task) : handleComplete(task)
@@ -302,6 +303,7 @@ export default function TodoList() {
             {!task.completed && (
               <Tooltip title="Edit">
                 <IconButton
+                  aria-label={`Edit ${task.title}`}
                   size="small"
                   onClick={() => handleOpenEdit(task)}
                   sx={{ p: 0.5 }}
@@ -313,6 +315,7 @@ export default function TodoList() {
             {!task.completed && (
               <Tooltip title="Delete">
                 <IconButton
+                  aria-label={`Delete ${task.title}`}
                   size="small"
                   onClick={() => setConfirmDelete(task)}
                   sx={{ p: 0.5 }}
@@ -590,6 +593,7 @@ export default function TodoList() {
                 inputProps={{ min: 1, max: 50 }}
               />
               <IconButton
+                aria-label="Remove reward"
                 size="small"
                 onClick={() => removeReward(i)}
                 disabled={form.rewards.length <= 1}

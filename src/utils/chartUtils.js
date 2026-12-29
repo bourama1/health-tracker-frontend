@@ -80,5 +80,6 @@ export const getGradientColor = (value, best, worst) => {
 
   // HSL: 0 is Red, 120 is Green.
   const hue = pct * 120;
-  return `hsl(${hue}, 70%, 45%)`;
+  // Darker on white and lighter on black, so that yellow stays readable
+  return `light-dark(hsl(${hue}, 80%, 26%), hsl(${hue}, 70%, 64%))`;
 };

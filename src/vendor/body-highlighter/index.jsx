@@ -1,16 +1,11 @@
 import React, { memo, useCallback } from 'react';
 
-import { Path } from 'react-native-svg';
-import differenceWith from 'ramda/src/differenceWith';
-
 import { bodyFront } from './assets/bodyFront';
 import { bodyBack } from './assets/bodyBack';
 import { SvgMaleWrapper } from './components/SvgMaleWrapper';
 import { bodyFemaleFront } from './assets/bodyFemaleFront';
 import { bodyFemaleBack } from './assets/bodyFemaleBack';
 import { SvgFemaleWrapper } from './components/SvgFemaleWrapper';
-
-const comparison = (a, b) => a.slug === b.slug;
 
 const Body = ({
   data,
@@ -39,14 +34,12 @@ const Body = ({
         return { ...d, color: colors[colorIntensity - 1] || colors[0] };
       });
 
-      const formattedBodyParts = differenceWith(
-        comparison,
-        dataSource,
-        data
-      ).map((part) => ({
-        ...part,
-        color: theme === 'dark' ? '#333333' : part.color,
-      }));
+      const formattedBodyParts = dataSource
+        .filter((part) => !data.some((d) => d.slug === part.slug))
+        .map((part) => ({
+          ...part,
+          color: theme === 'dark' ? '#333333' : part.color,
+        }));
 
       return [...formattedBodyParts, ...coloredBodyParts];
     },
@@ -71,7 +64,7 @@ const Body = ({
           if (bodyPart.pathArray) {
             return bodyPart.pathArray.map((path) => {
               return (
-                <Path
+                <path
                   key={path}
                   onClick={() => onBodyPartPress?.(bodyPart)}
                   id={bodyPart.slug}

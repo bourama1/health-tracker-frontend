@@ -27,6 +27,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { asButton } from '../utils/asButton';
 import { addTrendline, calcDomain, formatDateTick } from '../utils/chartUtils';
 import {
   colorScale,
@@ -160,7 +161,7 @@ function MetricCard({ metric, rows, active, onSelect }) {
   return (
     <Paper
       variant="outlined"
-      onClick={() => onSelect(metric.value)}
+      {...asButton(() => onSelect(metric.value))}
       sx={{
         p: 1.5,
         cursor: 'pointer',

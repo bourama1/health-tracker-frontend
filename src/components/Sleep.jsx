@@ -23,6 +23,7 @@ import AddIcon from '@mui/icons-material/Add';
 import SyncIcon from '@mui/icons-material/Sync';
 
 import axios from '../api';
+import { ask } from './Notices';
 import LoadError from './LoadError';
 import useSyncSettings from '../utils/useSyncSettings';
 import { toDateStr } from '../utils/date';
@@ -184,7 +185,7 @@ export default function Sleep() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this entry?')) return;
+    if (!(await ask('Are you sure you want to delete this entry?'))) return;
     try {
       await axios.delete(`/api/sleep/${id}`);
       fetchHistory();
