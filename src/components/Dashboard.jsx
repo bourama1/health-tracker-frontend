@@ -73,6 +73,17 @@ const DAYS_OF_WEEK = [
   'Saturday',
 ];
 
+// Larger where the screen has the room
+const BIG_SCREEN = '@media (min-width: 2000px)';
+const smallText = {
+  fontSize: '0.65rem',
+  [BIG_SCREEN]: { fontSize: '0.8rem' },
+};
+const valueText = {
+  fontSize: '0.8rem',
+  [BIG_SCREEN]: { fontSize: '1rem' },
+};
+
 /** The figures this day has, whichever source they came from. */
 function MetricTiles({ metrics, row }) {
   return (
@@ -84,15 +95,11 @@ function MetricTiles({ metrics, row }) {
             color="text.secondary"
             display="block"
             noWrap
-            sx={{ fontSize: '0.65rem' }}
+            sx={smallText}
           >
             {metric.short}
           </Typography>
-          <Typography
-            variant="body2"
-            fontWeight="bold"
-            sx={{ fontSize: '0.8rem' }}
-          >
+          <Typography variant="body2" fontWeight="bold" sx={valueText}>
             {formatMetric(metric, row[metric.value], { unit: true })}
           </Typography>
         </Grid>
@@ -165,11 +172,7 @@ function MuscleHighlight({ exercises, sessionLogs }) {
           flexShrink: 0,
         }}
       >
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ fontSize: '0.65rem' }}
-        >
+        <Typography variant="caption" color="text.secondary" sx={smallText}>
           Muscles
         </Typography>
         <ToggleButtonGroup
@@ -777,6 +780,13 @@ export default function Dashboard({
     );
   }
 
+  // On a wide screen each half fills the height and scrolls by itself
+  const halfStyle = {
+    display: 'flex',
+    flexDirection: 'column',
+    height: { lg: '100%' },
+    overflowY: { lg: 'auto' },
+  };
   const cardStyle = {
     width: '100%',
     display: 'flex',
@@ -795,20 +805,33 @@ export default function Dashboard({
   };
 
   return (
-    <Box sx={{ height: '100%', overflow: 'auto' }}>
+    <Box
+      sx={{
+        height: '100%',
+        overflow: { xs: 'auto', lg: 'hidden' },
+        display: { lg: 'flex' },
+        flexDirection: 'column',
+      }}
+    >
       {loadFailed && <LoadError what="dashboard" onRetry={fetchData} />}
       <Grid
         container
         spacing={{ xs: 1.5, sm: 3 }}
-        sx={{ alignItems: 'flex-start' }}
+        sx={{ flex: { lg: 1 }, minHeight: { lg: 0 } }}
       >
         {/* Calendar Section - 1/2 Width */}
-        <Grid size={{ xs: 12, lg: 6 }}>
-          <Paper sx={{ p: 2, borderRadius: 2 }}>
+        <Grid size={{ xs: 12, lg: 6 }} sx={halfStyle}>
+          <Paper
+            sx={{
+              p: 2,
+              borderRadius: 2,
+              flexGrow: 1,
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
             <Calendar
-              sleep={allData.sleep}
-              workouts={allData.sessions}
-              nutrition={allData.nutrition}
+              data={allData}
               activeDate={activeDateStr}
               onSelect={setActiveDateStr}
             />
@@ -943,7 +966,7 @@ export default function Dashboard({
         </Grid>
 
         {/* Details Section - 1/2 Width */}
-        <Grid size={{ xs: 12, lg: 6 }}>
+        <Grid size={{ xs: 12, lg: 6 }} sx={halfStyle}>
           <Box
             sx={{
               mb: 2,
@@ -961,7 +984,7 @@ export default function Dashboard({
             </Typography>
           </Box>
 
-          <Grid container spacing={2}>
+          <Grid container spacing={2} sx={{ flexGrow: 1 }}>
             {/* COLUMN 1: WORKOUT & PHOTOS (4:1 split) */}
             <Grid
               size={{ xs: 12, md: 6 }}
@@ -1455,7 +1478,7 @@ export default function Dashboard({
                             color="text.secondary"
                             display="block"
                             noWrap
-                            sx={{ fontSize: '0.65rem' }}
+                            sx={smallText}
                           >
                             {m.label}
                           </Typography>
@@ -1463,7 +1486,7 @@ export default function Dashboard({
                             variant="body2"
                             fontWeight="bold"
                             color={color}
-                            sx={{ fontSize: '0.8rem' }}
+                            sx={valueText}
                           >
                             {label}
                           </Typography>
@@ -1549,7 +1572,10 @@ export default function Dashboard({
                           >
                             <Typography
                               variant="body2"
-                              sx={{ fontSize: '0.8rem', lineHeight: 1.2 }}
+                              sx={{
+                                ...valueText,
+                                lineHeight: 1.2,
+                              }}
                             >
                               {iconMap[statKey]}
                             </Typography>
@@ -1786,7 +1812,7 @@ export default function Dashboard({
                         <Typography
                           variant="body2"
                           fontWeight="bold"
-                          sx={{ fontSize: '0.8rem' }}
+                          sx={valueText}
                         >
                           {m.value} {m.unit}
                         </Typography>

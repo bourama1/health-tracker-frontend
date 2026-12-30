@@ -88,7 +88,7 @@ describe('Dashboard Component', () => {
 
   test('syncs once per visit, with Garmin after Google Fit', async () => {
     render(<Dashboard onNavigate={() => {}} today={testDate} />);
-    await screen.findByText('Leg Day');
+    await screen.findAllByText('Leg Day');
     fireEvent.click(screen.getAllByText('10')[0]);
 
     const syncs = () =>
@@ -113,7 +113,7 @@ describe('Dashboard Component', () => {
         : answer(url)
     );
     render(<Dashboard onNavigate={() => {}} today={testDate} />);
-    await screen.findByText('Leg Day');
+    await screen.findAllByText('Leg Day');
 
     expect(api.post).not.toHaveBeenCalled();
     expect(screen.queryByText('Sync Garmin')).not.toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('Dashboard Component', () => {
     render(<Dashboard onNavigate={() => {}} today={testDate} />);
 
     // Wait for data to load
-    expect(await screen.findByText('Leg Day')).toBeInTheDocument();
+    expect(await screen.findAllByText('Leg Day')).toHaveLength(2);
 
     // Month name should be visible
     expect(screen.getByText(/April 2026/i)).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('Dashboard Component', () => {
 
   test('opens measurements dialog', async () => {
     render(<Dashboard onNavigate={() => {}} today={testDate} />);
-    await screen.findByText('Leg Day');
+    await screen.findAllByText('Leg Day');
 
     // Find "Edit" button in Measurements card using aria-label
     const editButton = await screen.findByLabelText('Edit measurements');
@@ -147,7 +147,7 @@ describe('Dashboard Component', () => {
 
   test('opens photos dialog', async () => {
     render(<Dashboard onNavigate={() => {}} today={testDate} />);
-    await screen.findByText('Leg Day');
+    await screen.findAllByText('Leg Day');
 
     // Find "Edit" button in Photos card using aria-label
     const editButton = await screen.findByLabelText('Edit photos');
@@ -159,7 +159,7 @@ describe('Dashboard Component', () => {
   test('handles sleep sync', async () => {
     api.post.mockResolvedValue({ data: { message: 'Synced' } });
     render(<Dashboard onNavigate={() => {}} today={testDate} />);
-    await screen.findByText('Leg Day');
+    await screen.findAllByText('Leg Day');
 
     const syncButton = await screen.findByRole('button', { name: /Sync Fit/i });
     fireEvent.click(syncButton);
