@@ -580,10 +580,10 @@ export default function Nutrition() {
                 </Select>
               </FormControl>
             </Box>
-            <Box sx={{ flex: 1, minHeight: 200 }}>
+            <Box sx={{ height: 'max(300px, 40vh)' }}>
               {chartData.type === 'pie' ? (
                 chartData.data.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={300}>
+                  <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
                         data={chartData.data}
@@ -591,7 +591,7 @@ export default function Nutrition() {
                         nameKey="name"
                         cx="50%"
                         cy="50%"
-                        outerRadius={100}
+                        outerRadius="70%"
                         label={({ x, y, textAnchor, name, percent }) => (
                           <text
                             x={x}
@@ -617,7 +617,7 @@ export default function Nutrition() {
                 ) : (
                   <Box
                     sx={{
-                      height: 300,
+                      height: '100%',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -629,7 +629,7 @@ export default function Nutrition() {
                   </Box>
                 )
               ) : chartData.data.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData.data}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="date" tick={{ fontSize: 10 }} />
@@ -659,7 +659,7 @@ export default function Nutrition() {
               ) : (
                 <Box
                   sx={{
-                    height: 300,
+                    height: '100%',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',

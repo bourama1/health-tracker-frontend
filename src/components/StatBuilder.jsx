@@ -463,6 +463,9 @@ export default function StatBuilder() {
             sx={{
               display: 'grid',
               gridTemplateColumns: 'repeat(7, 1fr)',
+              gridTemplateRows: 'auto',
+              gridAutoRows: '1fr',
+              flexGrow: 1,
               gap: 0.8,
               textAlign: 'center',
             }}
