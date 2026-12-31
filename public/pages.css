@@ -1,0 +1,16 @@
+:root {
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+  font: 1rem/1.6 Roboto, Helvetica, Arial, sans-serif;
+}
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+h1,
+h2 {
+  line-height: 1.25;
+}
