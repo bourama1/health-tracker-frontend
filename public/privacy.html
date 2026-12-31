@@ -50,8 +50,9 @@
         <li>Render runs the server.</li>
         <li>Neon stores the database.</li>
         <li>
-          Cloudinary stores your photos. Each photo has a long address that is
-          hard to guess, but anyone who has the address can open the photo.
+          Cloudinary stores your photos privately, without a public address.
+          Only after you log in does the app create links to your own photos,
+          and those links stop working after one hour.
         </li>
         <li>GitHub serves the exercise pictures to your browser.</li>
         <li>
@@ -80,7 +81,10 @@
 
       <h2>Removing your data</h2>
       <ul>
-        <li>You can delete entries in the app.</li>
+        <li>
+          You can delete entries in the app. Photos can be deleted on the
+          website. A deleted or replaced photo is also removed from Cloudinary.
+        </li>
         <li>
           You can stop Google access at any time in your
           <a href="https://myaccount.google.com/connections">Google account</a>.
@@ -93,8 +97,9 @@
 
       <h2>Contact</h2>
       <p>
-        <a href="https://github.com/bourama1/health-tracker-frontend/issues">Open a request on GitHub</a>. Requests there are
-        public, so do not include health data.
+        <a href="https://github.com/bourama1/health-tracker-frontend/issues"
+          >Open a request on GitHub</a
+        >. Requests there are public, so do not include health data.
       </p>
       <p><a href="/about.html">About Health Tracker</a></p>
     </main>
