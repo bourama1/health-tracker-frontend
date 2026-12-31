@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Box,
@@ -15,6 +15,22 @@ import {
 import axios from '../api';
 import LoadError from './LoadError';
 import useSyncSettings from '../utils/useSyncSettings';
+
+const API_BASE_URL =
+  import.meta.env.REACT_APP_API_URL || 'http://localhost:5000';
+
+// How Google sent the user back, see /api/auth/google/callback
+const FIT_RESULTS = {
+  connected: { severity: 'success', text: 'Google Fit is connected' },
+  denied: {
+    severity: 'error',
+    text: 'Google Fit is not connected. Allow access to your data on the Google page.',
+  },
+  'other-account': {
+    severity: 'error',
+    text: 'Google Fit is not connected. Choose the same Google account you log in with.',
+  },
+};
 
 function Source({ title, connected, children }) {
   return (
@@ -33,7 +49,22 @@ export default function Connections() {
   const [garminKey, setGarminKey] = useState('');
   const [mfpUsername, setMfpUsername] = useState(null); // null = not edited
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState(null);
+  const [message, setMessage] = useState(
+    () =>
+      FIT_RESULTS[new URLSearchParams(window.location.search).get('fit')] ||
+      null
+  );
+
+  // Show the result only once, not again after a reload
+  useEffect(() => {
+    if (window.location.search) {
+      window.history.replaceState(
+        {},
+        '',
+        window.location.pathname + window.location.hash
+      );
+    }
+  }, []);
 
   const save = async (changes, text) => {
     setSaving(true);
@@ -145,54 +176,66 @@ export default function Connections() {
         </Box>
       </Source>
 
-      <Source title="Google Fit: sleep" connected={settings.google_fit}>
+      <Source title="Google Fit" connected={settings.google_fit_access}>
         <Typography variant="body2" sx={{ mb: 1 }}>
-          Sleep from the Google account you log in with. If Garmin records your
-          sleep, turn this off: both write to the same night.
+          Sleep, and meals that a food app such as Fitia saves to Google Fit.
+          Use the Google account you log in with.
+          {!settings.google_fit_access &&
+            ' Google may warn that this app is not verified: choose Advanced to continue.'}
         </Typography>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={settings.google_fit}
-              disabled={saving}
-              onChange={(e) =>
-                save(
-                  { google_fit: e.target.checked },
-                  `Google Fit sync is ${e.target.checked ? 'on' : 'off'}`
-                )
+        {settings.google_fit_access && (
+          <>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={settings.google_fit}
+                  disabled={saving}
+                  onChange={(e) =>
+                    save(
+                      { google_fit: e.target.checked },
+                      `Sleep sync is ${e.target.checked ? 'on' : 'off'}`
+                    )
+                  }
+                />
               }
+              label="Sync sleep"
             />
-          }
-          label="Sync sleep"
-        />
-      </Source>
-
-      <Source title="Google Fit: food" connected={settings.google_fit_food}>
-        <Typography variant="body2" sx={{ mb: 1 }}>
-          Meals that a food app such as Fitia saves to Google Fit. If you logged
-          in before this was added, log out and in again once and allow access
-          to your nutrition data.
-        </Typography>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={settings.google_fit_food}
-              disabled={saving}
-              onChange={(e) =>
-                save(
-                  { google_fit_food: e.target.checked },
-                  `Food sync is ${e.target.checked ? 'on' : 'off'}`
-                )
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              If Garmin records your sleep, turn this off: both write to the
+              same night.
+            </Typography>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={settings.google_fit_food}
+                  disabled={saving}
+                  onChange={(e) =>
+                    save(
+                      { google_fit_food: e.target.checked },
+                      `Food sync is ${e.target.checked ? 'on' : 'off'}`
+                    )
+                  }
+                />
               }
+              label="Sync food"
             />
-          }
-          label="Sync food"
-        />
-        {settings.google_fit_food && (
-          <Button variant="outlined" disabled={saving} onClick={syncFood}>
-            Sync the last 90 days
-          </Button>
+          </>
         )}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
+          <Button
+            variant={settings.google_fit_access ? 'text' : 'contained'}
+            href={`${API_BASE_URL}/api/auth/google/fit`}
+          >
+            {settings.google_fit_access
+              ? 'Connect again'
+              : 'Connect Google Fit'}
+          </Button>
+          {settings.google_fit_food && (
+            <Button variant="outlined" disabled={saving} onClick={syncFood}>
+              Sync the last 90 days of food
+            </Button>
+          )}
+        </Box>
       </Source>
 
       <Source title="MyFitnessPal" connected={!!settings.mfp_username}>

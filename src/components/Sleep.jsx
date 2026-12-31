@@ -210,11 +210,7 @@ export default function Sleep() {
       fetchHistory();
     } catch (err) {
       const msg = err.response?.data?.error || 'Sync failed. Please try again.';
-      if (err.response?.status === 401) {
-        showSnackbar('Google session expired. Please log in again.', 'warning');
-      } else {
-        showSnackbar(msg, 'error');
-      }
+      showSnackbar(msg, 'error');
     } finally {
       setSyncing(false);
     }

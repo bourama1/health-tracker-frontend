@@ -14,7 +14,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import axios from '../api';
-import { notify } from './Notices';
+import { ask, notify } from './Notices';
 import LoadError from './LoadError';
 import { toDateStr } from '../utils/date';
 
@@ -174,9 +174,21 @@ export default function Photos({ initialDate, onDateChange }) {
     }
   };
 
-  const ImageBox = ({ path, side, maxHeight = 'none' }) => {
-    const src = path; // In Cloudinary, path is the full URL
+  const deletePhoto = async (side) => {
+    if (!(await ask(`Delete the ${side} photo from ${selectedDate1}?`))) return;
+    try {
+      await axios.delete(`/api/photos/${selectedDate1}/${side}`);
+      notify('Photo deleted');
+      fetchDates();
+      const left = { ...photos1, [`${side}_path`]: null };
+      if (left.front_path || left.side_path || left.back_path) setPhotos1(left);
+      else setSelectedDate1('');
+    } catch (error) {
+      notify(error.response?.data?.error || 'Could not delete', 'error');
+    }
+  };
 
+  const ImageBox = ({ path, side, maxHeight = 'none', onDelete }) => {
     return (
       <Box sx={{ width: '100%', mb: 2, textAlign: 'center' }}>
         <Typography
@@ -190,7 +202,7 @@ export default function Photos({ initialDate, onDateChange }) {
         {path ? (
           <Box
             component="img"
-            src={src}
+            src={path} // stops working after an hour
             alt={side}
             sx={{
               width: '100%',
@@ -223,6 +235,17 @@ export default function Photos({ initialDate, onDateChange }) {
             </Typography>
           </Box>
         )}
+        {path && onDelete && (
+          <Button
+            color="error"
+            size="small"
+            onClick={onDelete}
+            aria-label={`Delete ${side} photo`}
+            sx={{ mt: 0.5 }}
+          >
+            Delete
+          </Button>
+        )}
       </Box>
     );
   };
@@ -239,6 +262,7 @@ export default function Photos({ initialDate, onDateChange }) {
               path={photos1?.[`${side}_path`]}
               side={side}
               maxHeight={600}
+              onDelete={() => deletePhoto(side)}
             />
           </Grid>
         ))}

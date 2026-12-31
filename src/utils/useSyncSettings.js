@@ -3,6 +3,7 @@ import axios from '../api';
 
 const NOTHING = {
   mfp_username: '',
+  google_fit_access: false,
   google_fit: false,
   google_fit_food: false,
   garmin: false,

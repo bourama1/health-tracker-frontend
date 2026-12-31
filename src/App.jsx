@@ -19,6 +19,7 @@ import {
   ThemeProvider,
   CircularProgress,
   Paper,
+  Link,
   useMediaQuery,
 } from '@mui/material';
 import axios from './api';
@@ -302,6 +303,13 @@ export default function App() {
               sx={{ mt: 3, display: 'block', color: 'text.disabled' }}
             >
               Sign in to track your workouts, measurements, and progress photos.
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ mt: 2, display: 'flex', gap: 2, justifyContent: 'center' }}
+            >
+              <Link href="/about.html">About</Link>
+              <Link href="/privacy.html">Privacy policy</Link>
             </Typography>
           </Paper>
         </Box>

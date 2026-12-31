@@ -6,6 +6,7 @@ vi.mock('../api');
 
 const off = {
   mfp_username: '',
+  google_fit_access: false,
   google_fit: false,
   google_fit_food: false,
   garmin: false,
@@ -51,12 +52,28 @@ test('shows why a key was refused and keeps it for correction', async () => {
   );
 });
 
+test('asks for Google Fit access before offering its switches', async () => {
+  window.history.replaceState({}, '', '/?fit=other-account#/connections');
+  render(<Connections />);
+  expect(
+    await screen.findByRole('link', { name: 'Connect Google Fit' })
+  ).toHaveAttribute('href', expect.stringMatching(/\/api\/auth\/google\/fit$/));
+  expect(screen.queryByLabelText('Sync sleep')).not.toBeInTheDocument();
+  expect(
+    screen.getByText(/Choose the same Google account/)
+  ).toBeInTheDocument();
+  expect(window.location.search).toBe('');
+  expect(window.location.hash).toBe('#/connections');
+});
+
 test('turns on food separately from sleep and syncs it', async () => {
-  api.patch.mockResolvedValue({ data: { ...off, google_fit_food: true } });
+  const allowed = { ...off, google_fit_access: true };
+  api.get.mockResolvedValue({ data: allowed });
+  api.patch.mockResolvedValue({ data: { ...allowed, google_fit_food: true } });
   api.post.mockResolvedValue({ data: { message: 'Synced 28 meals' } });
   render(<Connections />);
   fireEvent.click(await screen.findByLabelText('Sync food'));
-  fireEvent.click(await screen.findByText('Sync the last 90 days'));
+  fireEvent.click(await screen.findByText('Sync the last 90 days of food'));
 
   expect(await screen.findByText('Synced 28 meals')).toBeInTheDocument();
   expect(api.patch).toHaveBeenCalledWith('/api/user/settings', {

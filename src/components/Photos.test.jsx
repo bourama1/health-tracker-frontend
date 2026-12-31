@@ -85,6 +85,26 @@ describe('Photos Component', () => {
     );
   });
 
+  test('deletes one photo after asking', async () => {
+    axios.delete.mockResolvedValue({ data: {} });
+    render(
+      <>
+        <Notices />
+        <Photos initialDate="2023-01-01" />
+      </>
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Delete side photo' })
+    );
+    expect(axios.delete).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Photo deleted')).toBeInTheDocument();
+    expect(axios.delete).toHaveBeenCalledWith('/api/photos/2023-01-01/side');
+    expect(screen.queryByAltText('side')).not.toBeInTheDocument();
+    expect(screen.getByAltText('front')).toBeInTheDocument();
+  });
+
   test('comparing two dates fetches both sets of photos', async () => {
     render(
       <>
